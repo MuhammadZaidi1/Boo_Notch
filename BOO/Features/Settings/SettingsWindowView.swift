@@ -5,8 +5,8 @@ struct SettingsWindowView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let narrow = geo.size.width < 820
-            let sidebarWidth: CGFloat = narrow ? 168 : 220
+            let narrow = geo.size.width < 780
+            let sidebarWidth: CGFloat = narrow ? max(140, geo.size.width * 0.28) : 200
 
             HStack(spacing: 0) {
                 sidebar(width: sidebarWidth)
@@ -19,7 +19,7 @@ struct SettingsWindowView: View {
                 ScrollView {
                     detail
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(narrow ? 16 : 24)
+                        .padding(narrow ? 14 : 22)
                         .frame(minWidth: 0)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -27,7 +27,7 @@ struct SettingsWindowView: View {
                 .id(section)
             }
         }
-        .frame(minWidth: 720, minHeight: 520)
+        .frame(minWidth: 560, minHeight: 420)
         .booDisableWritingTools()
     }
 
@@ -48,7 +48,7 @@ struct SettingsWindowView: View {
                             Label {
                                 Text(item.rawValue)
                                     .lineLimit(1)
-                                    .minimumScaleFactor(0.8)
+                                    .minimumScaleFactor(0.75)
                             } icon: {
                                 Image(systemName: item.icon)
                             }
@@ -74,19 +74,23 @@ struct SettingsWindowView: View {
 
     @ViewBuilder
     private var detail: some View {
-        switch section {
-        case .general: GeneralSettingsView()
-        case .focus: FocusSettingsView()
-        case .tasks: TasksSettingsView()
-        case .calendar: CalendarSettingsView()
-        case .reminders: RemindersSettingsView()
-        case .companion: CompanionSettingsView()
-        case .buddyPass: BuddyPassSettingsView()
-        case .providers: ProviderSettingsView()
-        case .keepAwake: KeepAwakeSettingsView()
-        case .privacy: PrivacySettingsView()
-        case .whatsNew: WhatsNewView()
-        case .about: AboutSettingsView()
+        Group {
+            switch section {
+            case .general: GeneralSettingsView()
+            case .focus: FocusSettingsView()
+            case .tasks: TasksSettingsView()
+            case .calendar: CalendarSettingsView()
+            case .reminders: RemindersSettingsView()
+            case .companion: CompanionSettingsView()
+            case .buddyPass: BuddyPassSettingsView()
+            case .providers: ProviderSettingsView()
+            case .keepAwake: KeepAwakeSettingsView()
+            case .privacy: PrivacySettingsView()
+            case .whatsNew: WhatsNewView()
+            case .about: AboutSettingsView()
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .environment(\.dynamicTypeSize, .medium)
     }
 }

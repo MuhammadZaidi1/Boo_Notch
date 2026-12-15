@@ -10,13 +10,13 @@ final class MainApplicationWindowController: NSObject {
 
     func attach(rootView: AnyView) {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 920, height: 660),
+            contentRect: NSRect(x: 0, y: 0, width: 880, height: 620),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false
         )
         window.title = "BOO Settings"
-        window.minSize = NSSize(width: 720, height: 520)
+        window.minSize = NSSize(width: 560, height: 420)
         window.center()
         window.isReleasedWhenClosed = false
         // Above the floating notch panel

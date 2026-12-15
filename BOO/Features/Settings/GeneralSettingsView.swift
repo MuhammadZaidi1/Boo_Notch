@@ -7,7 +7,10 @@ struct GeneralSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("General").font(.largeTitle.bold())
+            Text("General")
+                .font(.largeTitle.bold())
+                .minimumScaleFactor(0.7)
+                .lineLimit(1)
             Form {
                 Toggle("Launch at login", isOn: Binding(
                     get: { loginItem.isEnabled },

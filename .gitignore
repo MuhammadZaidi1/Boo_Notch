@@ -1,0 +1,14 @@
+dist/build/
+dist/dmg-root/
+*.xcuserstate
+xcuserdata/
+DerivedData/
+.DS_Store
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+GoogleOAuth.local.xcconfig
+.env
+*.pem

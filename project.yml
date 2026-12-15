@@ -1,0 +1,68 @@
+name: BOO
+options:
+  bundleIdPrefix: app.boo
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    ENABLE_HARDENED_RUNTIME: YES
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+targets:
+  BOO:
+    type: application
+    platform: macOS
+    sources:
+      - path: BOO
+        excludes:
+          - "**/*.md"
+          - "Tests/**"
+          - "Resources/Assets.xcassets/**"
+      - path: BOO/Resources/Assets.xcassets
+        type: folder
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.boo.companion
+        PRODUCT_NAME: BOO
+        MARKETING_VERSION: "1.0.2"
+        CURRENT_PROJECT_VERSION: "4"
+        INFOPLIST_FILE: BOO/Resources/Info.plist
+        CODE_SIGN_ENTITLEMENTS: BOO/Resources/BOO.entitlements
+        GENERATE_INFOPLIST_FILE: false
+        LD_RUNPATH_SEARCH_PATHS: "@executable_path/../Frameworks"
+        COMBINE_HIDPI_IMAGES: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_STRICT_CONCURRENCY: complete
+        ENABLE_TESTABILITY: YES
+    entitlements:
+      path: BOO/Resources/BOO.entitlements
+  BOOTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: BOO/Tests
+    dependencies:
+      - target: BOO
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.boo.companion.tests
+        GENERATE_INFOPLIST_FILE: true
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/BOO.app/Contents/MacOS/BOO"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+schemes:
+  BOO:
+    build:
+      targets:
+        BOO: all
+        BOOTests: [test]
+    test:
+      targets:
+        - BOOTests
+    run:
+      config: Debug
+    archive:
+      config: Release

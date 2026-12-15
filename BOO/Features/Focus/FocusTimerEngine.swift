@@ -1,0 +1,244 @@
+import Foundation
+import SwiftData
+import Combine
+
+enum TimerEngineState: Equatable {
+    case idle
+    case runningFocus
+    case pausedManual
+    case timedBreak(isLong: Bool)
+    case completed
+}
+
+@MainActor
+final class FocusTimerEngine: ObservableObject {
+    private let modelContext: ModelContext
+    private let taskService: TaskService
+    private let preferences: AppPreferences
+
+    @Published private(set) var state: TimerEngineState = .idle
+    @Published private(set) var displaySecondsRemaining: Int = 0
+    @Published private(set) var displayElapsed: Int = 0
+    @Published private(set) var completedFocusCount: Int = 0
+    @Published private(set) var activeTaskID: UUID?
+
+    private var currentSession: FocusSessionRecord?
+    private var tickTimer: Timer?
+    var onStateChange: (() -> Void)?
+    var onSessionCompleted: (() -> Void)?
+
+    init(modelContext: ModelContext, taskService: TaskService, preferences: AppPreferences) {
+        self.modelContext = modelContext
+        self.taskService = taskService
+        self.preferences = preferences
+        startTicker()
+    }
+
+    func restoreIfNeeded() {
+        var descriptor = FetchDescriptor<FocusSessionRecord>(
+            predicate: #Predicate { $0.statusRaw == "running" || $0.statusRaw == "paused" },
+            sortBy: [SortDescriptor(\.startedAt, order: .reverse)]
+        )
+        descriptor.fetchLimit = 1
+        guard let session = try? modelContext.fetch(descriptor).first else { return }
+        currentSession = session
+        activeTaskID = session.taskID
+        recalculate()
+        if session.status == .running {
+            state = session.sessionType == .focus ? .runningFocus : .timedBreak(isLong: session.sessionType == .longBreak)
+        } else {
+            state = .pausedManual
+        }
+        onStateChange?()
+    }
+
+    func persist() {
+        flushAccumulated()
+        try? modelContext.save()
+    }
+
+    /// Start a Pomodoro session. Task is optional — timer and tasks are independent.
+    func startFocus(for task: TaskItem? = nil) {
+        if case .runningFocus = state {
+            pause(reason: .manual)
+        }
+        if let task {
+            taskService.setActiveFocus(task)
+            activeTaskID = task.id
+        } else {
+            activeTaskID = nil
+        }
+        let planned = preferences.focusMinutes * 60
+        let session = FocusSessionRecord(taskID: task?.id, plannedDurationSeconds: planned, sessionType: .focus)
+        modelContext.insert(session)
+        currentSession = session
+        state = .runningFocus
+        recalculate()
+        try? modelContext.save()
+        onStateChange?()
+    }
+
+    func pause(reason: PauseReason) {
+        guard let session = currentSession, session.status == .running else { return }
+        flushAccumulated()
+        session.status = .paused
+        session.pauseReason = reason
+        session.runningSince = nil
+        state = .pausedManual
+        try? modelContext.save()
+        onStateChange?()
+    }
+
+    func resume() {
+        guard let session = currentSession, session.status == .paused else { return }
+        session.status = .running
+        session.runningSince = Date()
+        session.pauseReason = nil
+        state = session.sessionType == .focus ? .runningFocus : .timedBreak(isLong: session.sessionType == .longBreak)
+        try? modelContext.save()
+        onStateChange?()
+    }
+
+    func skip() {
+        guard let session = currentSession else { return }
+        flushAccumulated()
+        session.status = .interrupted
+        session.endedAt = Date()
+        currentSession = nil
+        state = .idle
+        displaySecondsRemaining = 0
+        try? modelContext.save()
+        onStateChange?()
+    }
+
+    func reset(confirmLoss: Bool) {
+        guard confirmLoss else { return }
+        skip()
+    }
+
+    func startBreak(long: Bool) {
+        flushAccumulated()
+        if let session = currentSession, session.sessionType == .focus, session.status == .running || session.status == .paused {
+            session.status = .paused
+            session.pauseReason = .breakTime
+            session.runningSince = nil
+        }
+        let minutes = long ? preferences.longBreakMinutes : preferences.shortBreakMinutes
+        let breakSession = FocusSessionRecord(
+            taskID: activeTaskID,
+            plannedDurationSeconds: minutes * 60,
+            sessionType: long ? .longBreak : .shortBreak
+        )
+        modelContext.insert(breakSession)
+        currentSession = breakSession
+        state = .timedBreak(isLong: long)
+        recalculate()
+        try? modelContext.save()
+        onStateChange?()
+    }
+
+    func handleSystemPause(reason: PauseReason) {
+        guard preferences.pauseOnLockSleep else { return }
+        if case .runningFocus = state {
+            pause(reason: reason)
+        } else if case .timedBreak = state {
+            pause(reason: reason)
+        }
+    }
+
+    func handleMeetingPause() {
+        if case .runningFocus = state {
+            pause(reason: .meeting)
+        }
+    }
+
+    private func startTicker() {
+        tickTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                self?.recalculate()
+            }
+        }
+    }
+
+    private func flushAccumulated() {
+        guard let session = currentSession, session.sessionType == .focus,
+              session.status == .running, let since = session.runningSince else { return }
+        let delta = Int(Date().timeIntervalSince(since))
+        session.accumulatedBeforePause += max(0, delta)
+        session.actualFocusSeconds = session.accumulatedBeforePause
+        session.runningSince = Date()
+        if let taskID = session.taskID {
+            // actualFocusSeconds is absolute; add only this flush delta to task
+            taskService.addFocusSeconds(delta, to: taskID)
+        }
+    }
+
+    private func recalculate() {
+        guard let session = currentSession else {
+            displaySecondsRemaining = preferences.focusMinutes * 60
+            displayElapsed = 0
+            return
+        }
+        var elapsed = session.accumulatedBeforePause
+        if session.status == .running, let since = session.runningSince {
+            elapsed += max(0, Int(Date().timeIntervalSince(since)))
+        }
+        if session.sessionType == .focus {
+            displayElapsed = elapsed
+            displaySecondsRemaining = max(0, session.plannedDurationSeconds - elapsed)
+            if session.status == .running && elapsed >= session.plannedDurationSeconds {
+                completeCurrentSession()
+            }
+        } else {
+            displayElapsed = elapsed
+            displaySecondsRemaining = max(0, session.plannedDurationSeconds - elapsed)
+            if session.status == .running && elapsed >= session.plannedDurationSeconds {
+                completeBreak()
+            }
+        }
+    }
+
+    private func completeCurrentSession() {
+        guard let session = currentSession else { return }
+        flushAccumulated()
+        session.status = .completed
+        session.endedAt = Date()
+        session.actualFocusSeconds = session.accumulatedBeforePause
+        completedFocusCount += 1
+        currentSession = nil
+        state = .completed
+        onSessionCompleted?()
+        if preferences.autoStartBreak {
+            let long = completedFocusCount % preferences.longBreakAfter == 0
+            startBreak(long: long)
+        } else {
+            state = .pausedManual
+        }
+        try? modelContext.save()
+        onStateChange?()
+    }
+
+    private func completeBreak() {
+        guard let session = currentSession else { return }
+        session.status = .completed
+        session.endedAt = Date()
+        currentSession = nil
+        state = .pausedManual
+        if preferences.autoStartNextFocus, let task = taskService.activeTask {
+            startFocus(for: task)
+        } else {
+            onStateChange?()
+        }
+        try? modelContext.save()
+    }
+
+    func formattedRemaining() -> String {
+        let s = displaySecondsRemaining
+        return String(format: "%02d:%02d", s / 60, s % 60)
+    }
+
+    func formattedElapsed() -> String {
+        let s = displayElapsed
+        return String(format: "%02d:%02d", s / 60, s % 60)
+    }
+}

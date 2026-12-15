@@ -3,6 +3,7 @@ import SwiftUI
 struct NotepadCardView: View {
     @EnvironmentObject var notepad: NotepadService
     @State private var localText: String = ""
+    @State private var didLoad = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -15,7 +16,6 @@ struct NotepadCardView: View {
             }
             .foregroundStyle(Color.black.opacity(0.75))
 
-            // Dual path: AppKit editor + SwiftUI fallback binding
             ZStack(alignment: .topLeading) {
                 FocusableTextEditor(text: $localText)
                     .frame(minHeight: 120)
@@ -32,7 +32,7 @@ struct NotepadCardView: View {
                 }
             }
 
-            Text("\(wordCount) words")
+            Text("\(notepad.wordCount) words")
                 .font(.system(size: 9, design: .monospaced))
                 .foregroundStyle(Color.black.opacity(0.45))
         }
@@ -40,15 +40,14 @@ struct NotepadCardView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(RoundedRectangle(cornerRadius: BOOTheme.cardCorner).fill(BOOTheme.notepadCard))
         .onAppear {
-            localText = notepad.todayContent
+            if !didLoad {
+                localText = notepad.todayContent
+                didLoad = true
+            }
         }
         .onChange(of: localText) { _, newValue in
             notepad.save(newValue)
         }
         .booDisableWritingTools()
-    }
-
-    private var wordCount: Int {
-        localText.split { $0.isWhitespace || $0.isNewline }.filter { !$0.isEmpty }.count
     }
 }

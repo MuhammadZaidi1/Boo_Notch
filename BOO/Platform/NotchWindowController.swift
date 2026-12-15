@@ -108,9 +108,9 @@ final class NotchWindowController: NSObject {
 
     private func isEditingText() -> Bool {
         guard let responder = panel?.firstResponder else { return false }
-        if responder is NSTextView || responder is NSText { return true }
+        if responder is NSTextView || responder is NSText || responder is NSTextField { return true }
         let name = String(describing: type(of: responder))
-        return name.contains("FieldEditor") || name.contains("TextView")
+        return name.contains("FieldEditor") || name.contains("TextView") || name.contains("TextField")
     }
 
     func showCollapsed() {
@@ -148,8 +148,9 @@ final class NotchWindowController: NSObject {
                 self?.installHoverTracking()
             }
         }
+        NSApp.activate(ignoringOtherApps: true)
+        panel.makeKeyAndOrderFront(nil)
         panel.orderFrontRegardless()
-        panel.makeKey()
         installHoverTracking()
         NotificationCenter.default.post(name: .booNotchExpansionChanged, object: true)
     }
@@ -182,8 +183,6 @@ final class NotchWindowController: NSObject {
 final class KeyablePanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
-
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
 extension Notification.Name {

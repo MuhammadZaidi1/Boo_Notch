@@ -74,6 +74,12 @@ struct FocusableTextField: NSViewRepresentable {
 
 final class FirstMouseTextField: NSTextField {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func mouseDown(with event: NSEvent) {
+        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        super.mouseDown(with: event)
+    }
 }
 
 struct FocusableTextEditor: NSViewRepresentable {
@@ -155,10 +161,13 @@ final class FirstMouseTextView: NSTextView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func mouseDown(with event: NSEvent) {
-        window?.makeKey()
+        window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+        window?.makeFirstResponder(self)
         super.mouseDown(with: event)
     }
+
+    override var acceptsFirstResponder: Bool { true }
 }
 
 final class FirstMouseScrollView: NSScrollView {

@@ -1,0 +1,148 @@
+import Foundation
+import SwiftData
+import SwiftUI
+import Combine
+
+@MainActor
+final class DependencyContainer: ObservableObject {
+    static let shared = DependencyContainer()
+
+    let persistence: PersistenceController
+    let keychain: KeychainStore
+    let preferences: AppPreferences
+
+    let notchWindowController: NotchWindowController
+    let mainWindowController: MainApplicationWindowController
+    let screenGeometry: ScreenGeometryProvider
+    let hotkeyManager: HotkeyManager
+    let loginItemManager: LoginItemManager
+    let notificationPermissionManager: NotificationPermissionManager
+    let screenCapturePrivacyManager: ScreenCapturePrivacyManager
+    let systemActivityMonitor: SystemActivityMonitor
+
+    let taskService: TaskService
+    let notepadService: NotepadService
+    let focusTimerEngine: FocusTimerEngine
+    let companionStore: CompanionStore
+    let buddyPassService: BuddyPassService
+    let calendarSyncService: CalendarSyncService
+    let meetingStateCoordinator: MeetingStateCoordinator
+    let usageAggregator: UsageAggregator
+    let keepAwakeManager: KeepAwakeManager
+    let analytics: AnonymousAnalyticsManager
+    private(set) var menuBarStatus: MenuBarStatusController!
+
+    private init() {
+        persistence = PersistenceController()
+        keychain = KeychainStore()
+        preferences = AppPreferences()
+        screenGeometry = ScreenGeometryProvider()
+        loginItemManager = LoginItemManager()
+        notificationPermissionManager = NotificationPermissionManager()
+        screenCapturePrivacyManager = ScreenCapturePrivacyManager()
+        systemActivityMonitor = SystemActivityMonitor()
+        analytics = AnonymousAnalyticsManager()
+
+        taskService = TaskService(modelContext: persistence.mainContext)
+        notepadService = NotepadService(modelContext: persistence.mainContext)
+        companionStore = CompanionStore(modelContext: persistence.mainContext)
+        buddyPassService = BuddyPassService(
+            modelContext: persistence.mainContext,
+            companionStore: companionStore
+        )
+        focusTimerEngine = FocusTimerEngine(
+            modelContext: persistence.mainContext,
+            taskService: taskService,
+            preferences: preferences
+        )
+        calendarSyncService = CalendarSyncService(keychain: keychain, preferences: preferences)
+        meetingStateCoordinator = MeetingStateCoordinator(
+            calendarSync: calendarSyncService,
+            focusTimer: focusTimerEngine,
+            companionStore: companionStore,
+            buddyPass: buddyPassService,
+            preferences: preferences
+        )
+        usageAggregator = UsageAggregator(keychain: keychain, preferences: preferences)
+        keepAwakeManager = KeepAwakeManager(preferences: preferences)
+
+        notchWindowController = NotchWindowController(
+            screenGeometry: screenGeometry,
+            preferences: preferences,
+            screenCapturePrivacy: screenCapturePrivacyManager
+        )
+        mainWindowController = MainApplicationWindowController()
+        hotkeyManager = HotkeyManager(preferences: preferences)
+        menuBarStatus = MenuBarStatusController(
+            onToggleNotch: { [weak self] in self?.notchWindowController.toggleExpanded() },
+            onOpenSettings: { [weak self] in self?.mainWindowController.show() }
+        )
+
+        wireCallbacks()
+    }
+
+    func bootstrap() {
+        companionStore.ensureProfile()
+        notepadService.ensureToday()
+        notchWindowController.attach(rootView: makeNotchRoot())
+        mainWindowController.onWillShow = { [weak self] in
+            self?.notchWindowController.showCollapsed()
+        }
+        mainWindowController.attach(rootView: makeSettingsRoot())
+        menuBarStatus.setVisible(preferences.showMenuBarIcon)
+        focusTimerEngine.onStateChange = { [weak self] in
+            self?.companionStore.syncWithTimer(self?.focusTimerEngine)
+            self?.keepAwakeManager.handleFocusState(self?.focusTimerEngine.state ?? .idle)
+        }
+        meetingStateCoordinator.start()
+    }
+
+    func setMenuBarIconVisible(_ visible: Bool) {
+        preferences.showMenuBarIcon = visible
+        menuBarStatus.setVisible(visible)
+    }
+
+    private func wireCallbacks() {
+        hotkeyManager.onToggle = { [weak self] in
+            self?.notchWindowController.toggleExpanded()
+        }
+        systemActivityMonitor.onLockOrSleep = { [weak self] in
+            self?.focusTimerEngine.handleSystemPause(reason: .systemLock)
+            self?.companionStore.setMood(.resting)
+        }
+    }
+
+    private func makeNotchRoot() -> AnyView {
+        AnyView(
+            NotchRootView()
+                .environmentObject(self)
+                .environmentObject(taskService)
+                .environmentObject(focusTimerEngine)
+                .environmentObject(companionStore)
+                .environmentObject(buddyPassService)
+                .environmentObject(calendarSyncService)
+                .environmentObject(meetingStateCoordinator)
+                .environmentObject(usageAggregator)
+                .environmentObject(notepadService)
+                .environmentObject(preferences)
+                .modelContainer(persistence.container)
+        )
+    }
+
+    private func makeSettingsRoot() -> AnyView {
+        AnyView(
+            SettingsWindowView()
+                .environmentObject(self)
+                .environmentObject(preferences)
+                .environmentObject(companionStore)
+                .environmentObject(buddyPassService)
+                .environmentObject(calendarSyncService)
+                .environmentObject(taskService)
+                .environmentObject(usageAggregator)
+                .environmentObject(keepAwakeManager)
+                .environmentObject(loginItemManager)
+                .environmentObject(analytics)
+                .modelContainer(persistence.container)
+        )
+    }
+}

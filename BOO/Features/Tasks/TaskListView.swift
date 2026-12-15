@@ -46,14 +46,14 @@ struct TasksCardView: View {
 
             HStack(spacing: 6) {
                 FocusableTextField(text: $draft, placeholder: "Add another task…", onSubmit: add)
-                    .frame(minHeight: 24)
-                Button(action: add) {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.system(size: 18))
-                        .foregroundStyle(Color.black.opacity(0.7))
-                }
-                .buttonStyle(.plain)
-                .help("Add task")
+                    .frame(minHeight: 28)
+                Image(systemName: "plus.circle.fill")
+                    .font(.system(size: 18))
+                    .foregroundStyle(Color.black.opacity(0.7))
+                    .frame(width: 28, height: 28)
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: add)
+                    .help("Add task")
             }
             .padding(6)
             .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.35)))
@@ -66,21 +66,18 @@ struct TasksCardView: View {
     @ViewBuilder
     private func taskRow(_ task: TaskItem) -> some View {
         HStack(spacing: 8) {
-            // Use tap gesture — SwiftUI Buttons often miss clicks in floating panels.
-            Image(systemName: "circle")
+            Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(Color.black.opacity(0.7))
+                .foregroundStyle(Color.black.opacity(task.isCompleted ? 0.45 : 0.7))
                 .frame(width: 36, height: 36)
                 .contentShape(Rectangle())
-                .onTapGesture {
-                    complete(task)
-                }
-                .help("Mark complete")
-                .accessibilityLabel("Mark complete")
+                .onTapGesture { toggleComplete(task) }
+                .help(task.isCompleted ? "Mark incomplete" : "Mark complete")
+                .accessibilityLabel(task.isCompleted ? "Mark incomplete" : "Mark complete")
                 .accessibilityAddTraits(.isButton)
 
             Group {
-                if editingID == task.id {
+                if editingID == task.id, !task.isCompleted {
                     FocusableTextField(text: $editText, placeholder: "Title", onSubmit: {
                         taskService.updateTitle(task, title: editText)
                         editingID = nil
@@ -89,11 +86,13 @@ struct TasksCardView: View {
                 } else {
                     Text(task.title)
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Color.black.opacity(0.85))
+                        .strikethrough(task.isCompleted, color: Color.black.opacity(0.55))
+                        .foregroundStyle(Color.black.opacity(task.isCompleted ? 0.45 : 0.85))
                         .lineLimit(2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
                         .onTapGesture {
+                            guard !task.isCompleted else { return }
                             editingID = task.id
                             editText = task.title
                         }
@@ -113,6 +112,7 @@ struct TasksCardView: View {
         .padding(.horizontal, 6)
         .padding(.vertical, 4)
         .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.28)))
+        .opacity(task.isCompleted ? 0.85 : 1)
     }
 
     private func add() {
@@ -122,9 +122,12 @@ struct TasksCardView: View {
         draft = ""
     }
 
-    private func complete(_ task: TaskItem) {
+    private func toggleComplete(_ task: TaskItem) {
         let id = task.id
-        if let live = taskService.tasks.first(where: { $0.id == id }) ?? Optional(task) {
+        guard let live = taskService.tasks.first(where: { $0.id == id }) else { return }
+        if live.isCompleted {
+            taskService.reopen(live)
+        } else {
             taskService.complete(live)
             companionStore.markFed()
             if live.source == .reminder, let rid = live.sourceRecordID {

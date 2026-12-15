@@ -16,6 +16,9 @@ final class TaskServiceTests: XCTestCase {
         service.complete(task)
         XCTAssertTrue(task.isCompleted)
         XCTAssertEqual(service.openTasks.count, 0)
+        // Completed tasks stay listed (strikethrough in UI), not removed.
+        XCTAssertEqual(service.listedTasks.count, 1)
+        XCTAssertTrue(service.listedTasks[0].isCompleted)
     }
 
     func testPagination() {

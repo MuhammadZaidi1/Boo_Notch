@@ -135,16 +135,25 @@ final class TaskService: ObservableObject {
         refresh()
     }
 
+    /// Open tasks first, then completed (kept visible with strikethrough — not removed).
+    var listedTasks: [TaskItem] {
+        let open = tasks.filter { !$0.isCompleted }
+            .sorted { ($0.sortOrder, $0.createdAt) < ($1.sortOrder, $1.createdAt) }
+        let done = tasks.filter(\.isCompleted)
+            .sorted { ($0.completedAt ?? .distantPast) > ($1.completedAt ?? .distantPast) }
+        return open + done
+    }
+
     func visiblePage(limit: Int) -> [TaskItem] {
-        let open = openTasks
-        guard !open.isEmpty else { return [] }
-        let start = min(pageOffset, max(0, open.count - 1))
-        let end = min(start + limit, open.count)
-        return Array(open[start..<end])
+        let all = listedTasks
+        guard !all.isEmpty else { return [] }
+        let start = min(pageOffset, max(0, all.count - 1))
+        let end = min(start + limit, all.count)
+        return Array(all[start..<end])
     }
 
     func hasMore(limit: Int) -> Bool {
-        openTasks.count > pageOffset + limit
+        listedTasks.count > pageOffset + limit
     }
 
     func pageMore(limit: Int) {

@@ -23,7 +23,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0.2</string>
+	<string>1.0.1</string>
 	<key>CFBundleSupportedPlatforms</key>
 	<array>
 		<string>MacOSX</string>
@@ -53,9 +53,11 @@
 	<key>LSUIElement</key>
 	<false/>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>BOO may use Apple Events for limited system integrations you enable.</string>
+	<string>BOO asks Spotify and Music what is playing, and sends them play, pause, next and previous, to show the music player in the notch.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>BOO reads your calendars to show upcoming meetings in the notch. It never creates, edits, or deletes events.</string>
+	<key>NSFocusStatusUsageDescription</key>
+	<string>BOO checks whether Do Not Disturb is already on before a focus session, so it never turns off a Focus you set yourself.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSPrincipalClass</key>

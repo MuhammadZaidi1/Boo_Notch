@@ -117,10 +117,15 @@ struct TasksCardView: View {
     }
 
     /// Soft, short "pop" at low volume.
-    private static func playDoneSound() {
-        guard let sound = NSSound(named: "Pop") else { return }
+    /// NSSound(named:) hands back one shared instance, and play() on an instance that is already playing does
+    /// nothing, so quick successive completions were silent. Each completion plays its own copy.
+    @MainActor private static var playing: [NSSound] = []
+    @MainActor private static func playDoneSound() {
+        guard let sound = NSSound(named: "Pop")?.copy() as? NSSound else { return }
+        playing.removeAll { !$0.isPlaying }
         sound.volume = 0.18
         sound.play()
+        playing.append(sound) // keep it alive until it finishes
     }
 
     private func add() {

@@ -12,10 +12,6 @@ export type NotchApp = {
   host: string;
 };
 
-// Figures come from each app's public page and a third-party roundup (heysole.app, checked Nov 2026).
-// Prices change: the page says so, and links to each app.
-export const CHECKED = "Dec 2026";
-
 export const APPS: NotchApp[] = [
   {
     name: "Boo Notch",

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Faq, type FaqItem } from "@/components/Faq";
 import { ButtonLink, Heading } from "@/components/ui";
-import { APPS, CHECKED, PICKS } from "@/lib/apps";
+import { APPS, PICKS } from "@/lib/apps";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -56,7 +56,6 @@ export default function Compare() {
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-[13px] text-muted">Checked {CHECKED} against each app&apos;s public page and a third-party roundup (heysole.app). Prices change, so check before you buy.</p>
 
       <div className="mt-16 grid gap-5 md:grid-cols-2">
         {APPS.map((a) => (

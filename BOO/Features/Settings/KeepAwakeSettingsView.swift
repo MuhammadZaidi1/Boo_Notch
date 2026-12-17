@@ -32,8 +32,6 @@ struct KeepAwakeSettingsView: View {
             }
             .formStyle(.grouped)
             .scrollDisabled(true)
-            Label(KeepAwakeManager.lidClosedLimitation, systemImage: "info.circle")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
 

@@ -157,22 +157,31 @@ enum CLITools {
     }
 }
 
-/// One provider's sign-in with its own CLI. Connected is reported only after the CLI itself confirms it.
+/// One provider's sign-in. Connected means the provider's own credentials are present (read from its files, no CLI
+/// needed) or its CLI confirms the login. Everything the user needs happens after one Connect press: install page,
+/// Terminal sign-in, and detection, all polled until BOO sees the result.
 @MainActor
 final class CLIConnection: ObservableObject {
     @Published private(set) var state: ConnectState = .unknown
+    /// What Connect is currently waiting for, for the one-line progress text.
+    @Published private(set) var detail = ""
     let cliName: String
     private let extraPaths: [String]
     private let loginArgs: [String]
     private let banner: String
+    private let installURL: URL?
+    private let hasCredentials: @Sendable () -> Bool
     private let signedIn: @Sendable (String) -> Bool
     private var task: Task<Void, Never>?
 
-    init(cliName: String, extraPaths: [String] = [], loginArgs: [String], banner: String, signedIn: @escaping @Sendable (String) -> Bool) {
+    init(cliName: String, extraPaths: [String] = [], loginArgs: [String], banner: String, installURL: URL? = nil,
+         hasCredentials: @escaping @Sendable () -> Bool = { false }, signedIn: @escaping @Sendable (String) -> Bool) {
         self.cliName = cliName
         self.extraPaths = extraPaths
         self.loginArgs = loginArgs
         self.banner = banner
+        self.installURL = installURL
+        self.hasCredentials = hasCredentials
         self.signedIn = signedIn
     }
 
@@ -183,19 +192,20 @@ final class CLIConnection: ObservableObject {
         return await Task.detached { CLITools.find(n, extra: e) }.value
     }
 
+    /// Credentials on disk win; the CLI is only asked when there are none.
+    private func authorized(_ cli: String?) async -> Bool {
+        let (creds, ok) = (hasCredentials, signedIn)
+        return await Task.detached { creds() || (cli.map(ok) ?? false) }.value
+    }
+
     /// Re-reads the real state without starting anything.
     func check() async {
         guard state != .waiting else { return }
-        guard let cli = await cliPath() else { state = .notInstalled; return }
-        let ok = signedIn
-        state = await Task.detached { ok(cli) }.value ? .connected : .signedOut
+        let cli = await cliPath()
+        if await authorized(cli) { state = .connected } else { state = cli == nil ? .notInstalled : .signedOut }
     }
 
-    func isSignedIn() async -> Bool {
-        guard let cli = await cliPath() else { return false }
-        let ok = signedIn
-        return await Task.detached { ok(cli) }.value
-    }
+    func isSignedIn() async -> Bool { await authorized(await cliPath()) }
 
     func connect() {
         task?.cancel()
@@ -212,19 +222,35 @@ final class CLIConnection: ObservableObject {
     func reset() { task?.cancel(); task = nil; state = .unknown }
 
     private func run() async {
-        guard let cli = await cliPath() else { state = .notInstalled; return }
-        let ok = signedIn
-        if await Task.detached(operation: { ok(cli) }).value { state = .connected; return }
+        var cli = await cliPath()
+        if await authorized(cli) { state = .connected; return }
+        state = .waiting
+        if cli == nil {
+            // Not installed: open the install page, then carry on by itself once the CLI (or a login) appears.
+            detail = "Install \(cliName) to continue…"
+            if let installURL { NSWorkspace.shared.open(installURL) }
+            for _ in 0..<300 { // up to 10 minutes
+                try? await Task.sleep(for: .seconds(2))
+                if Task.isCancelled { return }
+                cli = await cliPath()
+                let signed = await authorized(nil)
+                if cli != nil || signed { break }
+            }
+            let signed = await authorized(nil)
+            guard cli != nil || signed else { state = .failed("Connect didn’t finish. Press Connect to try again."); return }
+            if await authorized(cli) { state = .connected; return }
+        }
+        guard let cli else { return }
+        detail = "Finish signing in in the Terminal window…"
         do { try CLITools.openTerminal(running: cli, args: loginArgs, banner: banner) } catch {
             usageLog.error("Opening Terminal failed: \(error.localizedDescription)")
             state = .failed("Couldn’t open Terminal.")
             return
         }
-        state = .waiting
         for _ in 0..<150 { // up to 5 minutes
             try? await Task.sleep(for: .seconds(2))
             if Task.isCancelled { return }
-            if await Task.detached(operation: { ok(cli) }).value { state = .connected; return }
+            if await authorized(cli) { state = .connected; return }
         }
         state = .failed("Sign-in wasn’t completed. Press Connect to try again.")
     }

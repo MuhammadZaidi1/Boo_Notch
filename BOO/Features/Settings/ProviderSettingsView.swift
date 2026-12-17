@@ -6,19 +6,10 @@ struct ProviderSettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Provider Accounts").font(.largeTitle.bold())
-            Text("Connect a provider to show its usage meters in the notch and the menu. BOO never sees your passwords and never shows a number the provider didn’t report.")
-                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-
-            ProviderCard(id: .claude, connection: usage.claude.connection,
-                         installHint: "Install Claude Code, then press Connect. Needs a Pro or Max plan.",
-                         connectNote: "Signs in with Claude Code (Terminal and your browser). macOS may ask once to let BOO read that sign-in: choose Always Allow. Disconnecting only stops BOO; it does not sign you out of Claude Code.")
+            ProviderCard(id: .claude, connection: usage.claude.connection)
             ProviderCard(id: .cursor, connection: usage.cursor.connection,
-                         installHint: "Install the Cursor CLI, then press Connect.",
-                         connectNote: "Signs in with Cursor. Cursor doesn’t share personal usage with other apps, so open your dashboard to see it.",
                          extra: AnyView(Button("Open Cursor dashboard") { usage.cursor.openOfficialUsagePage() }))
-            ProviderCard(id: .codex, connection: usage.codex.connection,
-                         installHint: "Install the Codex CLI, then press Connect.",
-                         connectNote: "Signs in with Codex. Usage updates whenever you use Codex. Disconnecting only stops BOO; it does not sign you out of Codex.")
+            ProviderCard(id: .codex, connection: usage.codex.connection)
 
             Button("Refresh now") { Task { await usage.refreshAll() } }
         }
@@ -31,8 +22,6 @@ struct ProviderSettingsView: View {
 private struct ProviderCard: View {
     let id: UsageProviderID
     @ObservedObject var connection: CLIConnection
-    let installHint: String
-    let connectNote: String
     var extra: AnyView? = nil
     @EnvironmentObject var usage: UsageAggregator
     @EnvironmentObject var preferences: AppPreferences
@@ -57,11 +46,8 @@ private struct ProviderCard: View {
             if connected, let snap = usage.snapshots[id] { UsageSectionView(snap: snap) }
             switch connection.state {
             case .waiting:
-                HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Finish signing in in the Terminal window…") }
+                HStack(spacing: 8) { ProgressView().controlSize(.small); Text(connection.detail) }
                 Button("Cancel") { connection.cancel() }
-            case .notInstalled:
-                note(installHint)
-                connectButton
             case .failed(let msg):
                 Text(msg).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
                 connectButton
@@ -70,7 +56,6 @@ private struct ProviderCard: View {
                     Button("Disconnect") { Task { await usage.disconnect(id) } }
                 } else {
                     connectButton
-                    note(connectNote)
                 }
             }
             if let extra { extra }
@@ -83,7 +68,7 @@ private struct ProviderCard: View {
             guard pending else { return }
             switch new {
             case .connected: pending = false; usage.connect(id)
-            case .failed, .notInstalled, .unknown: pending = false
+            case .failed, .notInstalled, .signedOut, .unknown: pending = false
             default: break
             }
         }
@@ -104,14 +89,9 @@ private struct ProviderCard: View {
             if connected { return ("Connected", .green) }
             switch connection.state {
             case .waiting: return ("Signing in…", .orange)
-            case .notInstalled: return ("Not installed", .secondary)
             default: return ("Not connected", .secondary)
             }
         }()
         return Text(text).font(.caption.weight(.semibold)).foregroundStyle(color)
-    }
-
-    private func note(_ t: String) -> some View {
-        Text(t).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 }

@@ -51,6 +51,11 @@ private struct RemindersSettingsBody: View {
                 }
                 if reminders.status == "connected" {
                     Section {
+                        Toggle("Only today’s reminders", isOn: $preferences.remindersTodayOnly)
+                    } footer: {
+                        Text("Shows reminders due today plus overdue ones. Undated and future reminders stay in Reminders but are hidden here.")
+                    }
+                    Section {
                         Toggle("All lists", isOn: Binding(
                             get: { allSelected },
                             set: { if $0 { preferences.enabledReminderListIDs = [] } else { preferences.enabledReminderListIDs = reminders.lists.map(\.calendarIdentifier) } }
@@ -70,7 +75,11 @@ private struct RemindersSettingsBody: View {
                     Section {
                         Button("Import open reminders as tasks") {
                             Task {
-                                let items = await reminders.fetchOpenReminders(listIDs: preferences.enabledReminderListIDs)
+                                var items = await reminders.fetchOpenReminders(listIDs: preferences.enabledReminderListIDs)
+                                if preferences.remindersTodayOnly {
+                                    let end = Calendar.current.startOfDay(for: Date()).addingTimeInterval(86_400)
+                                    items = items.filter { ($0.due ?? .distantFuture) < end }
+                                }
                                 for i in items {
                                     taskService.upsertReminderTask(sourceRecordID: i.id, sourceListID: i.listID, title: i.title, isCompleted: false)
                                 }

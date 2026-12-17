@@ -66,10 +66,10 @@ struct InsightsView: View {
     }
 
     private var summaryCard: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 3) {
             Text(headline).font(.system(size: 14, weight: .bold))
             Text("Last 7 days").font(.system(size: 11, weight: .semibold))
-            Text("\(completedWeek)").font(.system(size: 34, weight: .bold, design: .rounded))
+            Text("\(completedWeek)").font(.system(size: 26, weight: .bold, design: .rounded))
             Text("Tasks completed").font(.system(size: 11, weight: .semibold))
             ProgressView(value: Double(completedWeek), total: Double(max(plannedWeek, 1))).tint(BOOTheme.ink)
             Text("of \(plannedWeek) planned").font(.system(size: 10)).foregroundStyle(BOOTheme.inkSecondary)
@@ -81,7 +81,7 @@ struct InsightsView: View {
             Spacer(minLength: 0)
         }
         .foregroundStyle(BOOTheme.ink)
-        .padding(12)
+        .padding(10)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(RoundedRectangle(cornerRadius: BOOTheme.cardCorner, style: .continuous).fill(BOOTheme.tasksCard))
     }
@@ -99,7 +99,7 @@ struct InsightsView: View {
         let values = days.map { mode == .tasks ? completed(on: $0) : focusMinutes(on: $0) }
         let planned = days.map { mode == .tasks ? max(self.planned(on: $0), completed(on: $0)) : focusMinutes(on: $0) }
         let top = max(planned.max() ?? 1, 1)
-        return VStack(spacing: 8) {
+        return VStack(spacing: 6) {
             HStack {
                 Picker("", selection: $mode) { ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
                     .pickerStyle(.segmented).labelsHidden().frame(width: 150)
@@ -111,7 +111,7 @@ struct InsightsView: View {
             }
             HStack(alignment: .bottom, spacing: 12) {
                 ForEach(Array(days.enumerated()), id: \.offset) { i, d in
-                    VStack(spacing: 4) {
+                    VStack(spacing: 2) {
                         GeometryReader { geo in
                             ZStack(alignment: .bottom) {
                                 RoundedRectangle(cornerRadius: 4).fill(BOOTheme.ink.opacity(0.22))
@@ -135,7 +135,7 @@ struct InsightsView: View {
             }
         }
         .foregroundStyle(BOOTheme.ink)
-        .padding(12)
+        .padding(10)
         .frame(maxHeight: .infinity)
         .background(RoundedRectangle(cornerRadius: BOOTheme.cardCorner, style: .continuous).fill(Color(red: 0.70, green: 0.66, blue: 0.85)))
     }

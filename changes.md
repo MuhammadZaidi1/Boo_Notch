@@ -89,6 +89,12 @@ Reference: `Screen Recording 2026-12-18 at 3.11.51 AM.mov` (shape grows first, t
 - **Cards cut off** (`CalendarCardView.swift`): the calendar was taller than the shorter card, so its top was clipped. Day rows 24 → 17 pt, tighter padding. Checked on captures with and without Reminders: Tasks, Pomodoro, Reminders, Notepad and Calendar all fit.
 - Tests: 22 pass.
 
+## 14. Tabs overflowing the shorter notch
+- Insights (and Keep Awake) were taller than the space left under the header and above the usage meters, so they were drawn over both. `ExpandedNotchView.swift`: Insights, Music, Files and Keep Awake now get exactly the free height and are clipped to it, so no tab can cover the header or the usage strip again.
+- `InsightsView.swift`: tighter spacing and padding, big number 34 → 26 pt. `KeepAwakeCardView.swift`: icon and title on one row, status text 30 → 24 pt, smaller chips/button, tighter padding.
+- Checked on captures of Insights, Music, Files and Keep Awake with the usage meters showing: all fit with rounded corners intact. Main tab was checked in the previous round.
+- Not changed: tab content, features, colors.
+
 ## Tests
 - New: `testFeatureTogglesAndPresets` in `UsageAndCalendarTests.swift`. All 21 unit tests pass.
 

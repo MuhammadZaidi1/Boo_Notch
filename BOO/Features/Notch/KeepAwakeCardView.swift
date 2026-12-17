@@ -16,33 +16,35 @@ struct KeepAwakeCardView: View {
     }
 
     private var statusCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: keepAwake.isActive ? "cup.and.saucer.fill" : "cup.and.saucer").font(.system(size: 30))
-            Text("Keep Awake").font(.system(size: 14, weight: .bold))
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 8) {
+                Image(systemName: keepAwake.isActive ? "cup.and.saucer.fill" : "cup.and.saucer").font(.system(size: 20))
+                Text("Keep Awake").font(.system(size: 14, weight: .bold))
+            }
             if keepAwake.isActive, let end = keepAwake.endsAt {
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                    Text(remaining(end, now: ctx.date)).font(.system(size: 30, weight: .bold, design: .rounded).monospacedDigit())
+                    Text(remaining(end, now: ctx.date)).font(.system(size: 24, weight: .bold, design: .rounded).monospacedDigit())
                 }
             } else {
-                Text("Off").font(.system(size: 30, weight: .bold, design: .rounded))
+                Text("Off").font(.system(size: 24, weight: .bold, design: .rounded))
             }
             Text(keepAwake.statusText).font(.system(size: 11)).foregroundStyle(BOOTheme.inkSecondary).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Button { keepAwake.isActive ? keepAwake.stop() : keepAwake.start() } label: {
                 Text(keepAwake.isActive ? "Stop" : "Start")
-                    .font(.system(size: 13, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 8)
+                    .font(.system(size: 13, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 6)
                     .background(Capsule().fill(BOOTheme.ink)).foregroundStyle(Color.white)
             }
             .buttonStyle(.plain)
         }
         .foregroundStyle(BOOTheme.ink)
-        .padding(14)
+        .padding(12)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(RoundedRectangle(cornerRadius: BOOTheme.cardCorner, style: .continuous).fill(BOOTheme.tasksCard))
     }
 
     private var optionsCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 6) {
             Text("Duration").font(.system(size: 14, weight: .bold))
             HStack(spacing: 6) {
                 ForEach(presets, id: \.1) { label, hours in
@@ -51,7 +53,7 @@ struct KeepAwakeCardView: View {
                         keepAwake.selectedHours = hours
                         if keepAwake.isActive { keepAwake.start() }
                     } label: {
-                        Text(label).font(.system(size: 12, weight: .bold)).padding(.horizontal, 12).padding(.vertical, 6)
+                        Text(label).font(.system(size: 12, weight: .bold)).padding(.horizontal, 12).padding(.vertical, 4)
                             .background(Capsule().fill(on ? BOOTheme.ink : Color.white.opacity(0.5)))
                             .foregroundStyle(on ? Color.white : BOOTheme.ink)
                     }
@@ -71,7 +73,7 @@ struct KeepAwakeCardView: View {
         .font(.system(size: 12, weight: .semibold))
         .toggleStyle(.switch).controlSize(.small)
         .foregroundStyle(BOOTheme.ink)
-        .padding(14)
+        .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(RoundedRectangle(cornerRadius: BOOTheme.cardCorner, style: .continuous).fill(BOOTheme.notepadCard))
     }

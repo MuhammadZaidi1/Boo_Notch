@@ -27,8 +27,8 @@ struct ExpandedNotchView: View {
                             else if showMusic { MusicPlayerView() }
                             else { KeepAwakeCardView(keepAwake: container.keepAwakeManager, preferences: container.preferences) }
                         }
-                            .frame(height: cardMinHeight(rows: 1, height: geo.size.height))
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                            .frame(height: geo.size.height) // exactly the free space: a tab never grows over the header or usage strip
+                            .clipped()
                     }
                     .frame(maxHeight: .infinity)
                 } else {

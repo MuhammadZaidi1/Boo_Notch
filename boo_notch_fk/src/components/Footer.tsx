@@ -3,7 +3,7 @@ import { SITE } from "@/lib/site";
 import { Companion } from "./ui";
 
 const COLS = [
-  { title: "Product", links: [["Features", "/#features"], ["Pricing", "/#pricing"], ["FAQ", "/#faq"], ["Download", SITE.download], ["All versions", SITE.releases]] },
+  { title: "Product", links: [["Features", "/#features"], ["Pricing", "/#pricing"], ["FAQ", "/#faq"], ["Download", SITE.download], ["Changelog", SITE.changelog], ["All versions", SITE.releases]] },
   { title: "Compare", links: [["Best Mac notch apps", SITE.compare], ["Boo Notch vs NotchOwl", `${SITE.compare}#notchowl`], ["Boo Notch vs Boring Notch", `${SITE.compare}#boring-notch`], ["Boo Notch vs NotchNook", `${SITE.compare}#notchnook`]] },
   { title: "Open source", links: [["Source code", SITE.repo], ["Releases", SITE.releases], ["Report an issue", `${SITE.repo}/issues`], ["MIT License", `${SITE.repo}/blob/main/LICENSE`]] },
 ] as const;

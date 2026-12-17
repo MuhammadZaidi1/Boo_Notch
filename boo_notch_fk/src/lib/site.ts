@@ -6,4 +6,5 @@ export const SITE = {
   download: "https://github.com/connect-abdullah/Boo_Notch/releases/latest",
   releases: "https://github.com/connect-abdullah/Boo_Notch/releases",
   compare: "/best-mac-notch-apps",
+  changelog: "/changelog",
 };

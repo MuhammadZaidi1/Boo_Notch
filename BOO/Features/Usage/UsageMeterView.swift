@@ -13,7 +13,7 @@ struct UsageMeterStrip: View {
             if enabled.isEmpty {
                 EmptyView()
             } else {
-                HStack(spacing: 12) {
+                HStack(alignment: .top, spacing: 12) {
                     ForEach(enabled, id: \.provider) { snap in
                         meter(snap)
                     }

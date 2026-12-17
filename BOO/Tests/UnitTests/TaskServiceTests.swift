@@ -50,7 +50,8 @@ final class TaskServiceTests: XCTestCase {
         let saved = UserDefaults.standard.object(forKey: key)
         UserDefaults.standard.set(false, forKey: key)
         defer { if let saved { UserDefaults.standard.set(saved, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) } }
-        let service = TaskService(modelContext: PersistenceController(inMemory: true).mainContext)
+        let persistence = PersistenceController(inMemory: true) // must outlive the service
+        let service = TaskService(modelContext: persistence.mainContext)
         service.addTask(title: "Quick")
         service.complete(service.listedTasks[0])
         XCTAssertEqual(service.listedTasks.count, 1) // still shown (struck through)

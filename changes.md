@@ -73,6 +73,12 @@ Reference: `Screen Recording 2026-12-18 at 3.11.51 AM.mov` (shape grows first, t
 - Tasks (`TaskService.swift`): when "Keep completed tasks in the list" is off, a task you complete now stays listed, struck through, for 3 s, then fades out of the list. It is hidden, not deleted: Insights and the task data are unchanged. Reopening it inside the 3 s works as before. With the setting on, nothing changes.
 - New test `testCompletedTaskLingersThreeSecondsWhenHidden`.
 
+## 12. Shorter expanded notch and aligned usage meters
+- `Theme.swift`: expanded height 420 → 340 pt for every tab (cards, music, insights, files). Checked on captures of the main, music and insights tabs: nothing clipped.
+- `UsageMeterView.swift`: the meter row is top-aligned, so every heading sits at the same height and Cursor's single bar starts level with Claude's first bar (it was vertically centered). Not captured on screen: showing the meters makes this Debug build ask for a keychain password.
+- Fixed my own test `testCompletedTaskLingersThreeSecondsWhenHidden`: it let the in-memory store be freed early and crashed the test host (test bug, not an app bug). 22 tests.
+- Known, not changed: calendar feed secrets are read from the keychain when the app starts, so every freshly built (ad-hoc signed) copy asks for the keychain password once.
+
 ## Tests
 - New: `testFeatureTogglesAndPresets` in `UsageAndCalendarTests.swift`. All 21 unit tests pass.
 

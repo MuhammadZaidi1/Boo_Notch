@@ -27,7 +27,7 @@ enum BOOTheme {
     static let panelCorner: CGFloat = 18
     static let collapsedHeight: CGFloat = 32
     static let expandedWidth: CGFloat = 960
-    static let expandedHeight: CGFloat = 420
+    static let expandedHeight: CGFloat = 340
 
     static let mono = Font.system(.body, design: .monospaced)
     static let monoLarge = Font.system(size: 36, weight: .medium, design: .monospaced)

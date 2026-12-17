@@ -9,15 +9,25 @@ final class CodexUsageProvider: UsageProvider {
     let providerID: UsageProviderID = .codex
     private let fm = FileManager.default
 
-    private var sessionsDir: URL {
-        let home = ProcessInfo.processInfo.environment["CODEX_HOME"].map { URL(fileURLWithPath: $0) }
-            ?? fm.homeDirectoryForCurrentUser.appendingPathComponent(".codex")
-        return home.appendingPathComponent("sessions")
+    private nonisolated static var codexHome: URL {
+        ProcessInfo.processInfo.environment["CODEX_HOME"].map { URL(fileURLWithPath: $0) }
+            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".codex")
+    }
+    private var sessionsDir: URL { Self.codexHome.appendingPathComponent("sessions") }
+
+    /// `auth.json` is owned by Codex: BOO only reads it and never rewrites or refreshes it.
+    private nonisolated static func authTokens() -> (access: String, account: String?)? {
+        guard let d = try? Data(contentsOf: codexHome.appendingPathComponent("auth.json")),
+              let t = ((try? JSONSerialization.jsonObject(with: d)) as? [String: Any])?["tokens"] as? [String: Any],
+              let access = t["access_token"] as? String, !access.isEmpty else { return nil }
+        return (access, t["account_id"] as? String)
     }
 
     /// Codex's own `login status` is the authority; `codex login` (run in Terminal) is the supported sign-in.
     let connection = CLIConnection(
         cliName: "codex", loginArgs: ["login"], banner: "Signing in to Codex for BOO…",
+        installURL: URL(string: "https://developers.openai.com/codex/cli"),
+        hasCredentials: { CodexUsageProvider.authTokens() != nil },
         signedIn: { CLITools.run($0, ["login", "status"])?.status == 0 })
 
     func connectionStatus() async -> ProviderConnectionStatus {
@@ -28,7 +38,41 @@ final class CodexUsageProvider: UsageProvider {
     /// Stops BOO reading Codex's local logs. Codex itself stays signed in (BOO never runs `codex logout`).
     func disconnect() async throws { connection.reset() }
 
+    /// Account usage endpoint first (exact and current); the local session log is the offline fallback.
     func refreshUsage() async throws -> UsageSnapshot {
+        if let snap = await Self.fetchFromAPI() { return snap }
+        return try await refreshFromLogs()
+    }
+
+    private nonisolated static func fetchFromAPI() async -> UsageSnapshot? {
+        guard let auth = authTokens() else { return nil }
+        var req = URLRequest(url: URL(string: "https://chatgpt.com/backend-api/wham/usage")!)
+        req.timeoutInterval = 15
+        req.setValue("Bearer \(auth.access)", forHTTPHeaderField: "Authorization")
+        if let a = auth.account { req.setValue(a, forHTTPHeaderField: "ChatGPT-Account-Id") }
+        guard let (data, resp) = try? await URLSession.shared.data(for: req), (resp as? HTTPURLResponse)?.statusCode == 200,
+              let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
+        return snapshot(fromAPI: obj, now: Date())
+    }
+
+    /// Pure parser (tested): `rate_limit.primary_window` / `secondary_window` -> windows labelled by their real length.
+    nonisolated static func snapshot(fromAPI obj: [String: Any], now: Date) -> UsageSnapshot? {
+        guard let limit = obj["rate_limit"] as? [String: Any] else { return nil }
+        var windows: [UsageWindow] = []
+        for key in ["primary_window", "secondary_window"] {
+            guard let w = limit[key] as? [String: Any], let used = (w["used_percent"] as? NSNumber)?.doubleValue else { continue }
+            let minutes = (w["limit_window_seconds"] as? NSNumber).map { $0.intValue / 60 }
+            let reset = (w["reset_at"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue) }
+                ?? (w["reset_after_seconds"] as? NSNumber).map { now.addingTimeInterval($0.doubleValue) }
+            windows.append(UsageWindow(name: UsageWindow.periodName(minutes: minutes), usedPercent: used, remainingPercent: max(0, 100 - used),
+                                       usedAmount: nil, limitAmount: nil, unitLabel: nil, resetsAt: reset, periodMinutes: minutes))
+        }
+        guard !windows.isEmpty else { return nil }
+        return UsageSnapshot(provider: .codex, accountLabel: nil, planLabel: (obj["plan_type"] as? String)?.capitalized, windows: windows,
+                             refreshedAt: now, sourceKind: .subscriptionQuota, freshness: .fresh, statusMessage: nil)
+    }
+
+    private func refreshFromLogs() async throws -> UsageSnapshot {
         guard fm.fileExists(atPath: sessionsDir.path) else {
             usageLog.info("Codex: no local session logs yet")
             return Self.empty("no sessions")

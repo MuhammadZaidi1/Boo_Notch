@@ -14,27 +14,28 @@ struct NotepadCardView: View {
                 Text(Date.now, format: .dateTime.month(.abbreviated).day().year())
                     .font(BOOTheme.pixelLabel)
             }
-            .foregroundStyle(Color.black.opacity(0.75))
+            .foregroundStyle(BOOTheme.ink)
 
             ZStack(alignment: .topLeading) {
                 FocusableTextEditor(text: $localText)
                     .frame(minHeight: 120)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color.white.opacity(0.2))
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .background(Color.white.opacity(0.45))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
 
                 if localText.isEmpty {
                     Text("Write a note…")
-                        .font(.system(size: 12))
-                        .foregroundStyle(Color.black.opacity(0.35))
-                        .padding(8)
+                        .font(.system(size: 13))
+                        .foregroundStyle(BOOTheme.inkTertiary)
+                        .padding(.leading, 11) // text-container inset 6 + line-fragment padding 5
+                        .padding(.top, 8)
                         .allowsHitTesting(false)
                 }
             }
 
             Text("\(notepad.wordCount) words")
-                .font(.system(size: 9, design: .monospaced))
-                .foregroundStyle(Color.black.opacity(0.45))
+                .font(.system(size: 10, design: .monospaced))
+                .foregroundStyle(BOOTheme.inkSecondary)
         }
         .padding(10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

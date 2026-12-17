@@ -189,7 +189,7 @@ struct CalendarCardView: View {
                 .frame(width: 44, alignment: .leading)
             Text(preferences.showEventTitles ? event.title : "Busy")
                 .font(.system(size: 11, weight: .semibold))
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             if event.meetingURL != nil, event.endAt > Date() {
                 Button("Join") { meeting.join(event) }

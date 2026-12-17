@@ -39,6 +39,7 @@ final class AppleCalendarProvider: CalendarProvider {
     func fetchEvents(from: Date, to: Date) async throws -> [CalendarEventDTO] {
         let status = await connectionStatus()
         guard status == "connected" else { return [] }
+        store.refreshSourcesIfNecessary() // pull the latest iCloud/Google changes made on other devices
         let predicate = store.predicateForEvents(withStart: from, end: to, calendars: nil)
         let events = store.events(matching: predicate)
         return events.map { event in
@@ -60,13 +61,7 @@ final class AppleCalendarProvider: CalendarProvider {
     }
 
     static func extractMeetingURL(from event: EKEvent) -> URL? {
-        if let url = event.url { return url }
-        let text = [event.notes, event.location].compactMap { $0 }.joined(separator: "\n")
-        let pattern = #"https?://[^\s<>\"]+"#
-        guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
-        let range = NSRange(text.startIndex..<text.endIndex, in: text)
-        guard let match = regex.firstMatch(in: text, range: range),
-              let swiftRange = Range(match.range, in: text) else { return nil }
-        return URL(string: String(text[swiftRange]))
+        let text = [event.url?.absoluteString, event.location, event.notes].compactMap { $0 }.joined(separator: "\n")
+        return MeetingProvider.bestURL(in: text) ?? event.url
     }
 }

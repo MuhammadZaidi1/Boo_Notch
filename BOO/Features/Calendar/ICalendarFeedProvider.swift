@@ -70,12 +70,37 @@ final class ICalendarFeedProvider: CalendarProvider {
     }
 
     private func account(_ slot: ICSSlot) -> String { "calendar.ics.feed.\(slot.rawValue)" }
+    private let combinedAccount = "calendar.ics.feeds"
+    private var feeds: [String: String]?
 
-    func feedURL(_ slot: ICSSlot) -> String? {
-        if let v = keychain.getOptional(account: account(slot)) { return v }
-        // Pre-1.0.3 single feed lives on in the "Other" slot.
-        return slot == .other ? keychain.getOptional(account: legacyAccount) : nil
+    /// All feed links live in ONE Keychain item, loaded once. Older builds stored one item per slot (plus a legacy
+    /// one), which meant up to five separate reads, each able to prompt; they are migrated here the first time.
+    private func loadFeeds() -> [String: String] {
+        if let feeds { return feeds }
+        var loaded: [String: String] = [:]
+        if let json = keychain.getOptional(account: combinedAccount),
+           let dict = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: String] {
+            loaded = dict
+        } else {
+            for slot in ICSSlot.allCases { if let v = keychain.getOptional(account: account(slot)) { loaded[slot.rawValue] = v } }
+            // Pre-1.0.3 single feed lives on in the "Other" slot.
+            if loaded[ICSSlot.other.rawValue] == nil, let v = keychain.getOptional(account: legacyAccount) { loaded[ICSSlot.other.rawValue] = v }
+            if !loaded.isEmpty, saveFeeds(loaded) {
+                for slot in ICSSlot.allCases { try? keychain.delete(account: account(slot)) }
+                try? keychain.delete(account: legacyAccount)
+            }
+        }
+        feeds = loaded
+        return loaded
     }
+
+    @discardableResult
+    private func saveFeeds(_ dict: [String: String]) -> Bool {
+        guard let data = try? JSONSerialization.data(withJSONObject: dict), let json = String(data: data, encoding: .utf8) else { return false }
+        do { try keychain.set(json, account: combinedAccount); feeds = dict; return true } catch { return false }
+    }
+
+    func feedURL(_ slot: ICSSlot) -> String? { loadFeeds()[slot.rawValue] }
 
     var configuredSlots: [ICSSlot] { ICSSlot.allCases.filter { feedURL($0) != nil } }
 
@@ -98,13 +123,15 @@ final class ICalendarFeedProvider: CalendarProvider {
     func setFeedURL(_ raw: String, slot: ICSSlot) async throws {
         guard let url = Self.normalize(raw) else { throw ICSError.badURL }
         _ = try await download(url)
-        try keychain.set(url.absoluteString, account: account(slot))
-        if slot == .other { try? keychain.delete(account: legacyAccount) }
+        var all = loadFeeds()
+        all[slot.rawValue] = url.absoluteString
+        guard saveFeeds(all) else { throw ICSError.network("Couldn’t save the link to the Keychain.") }
     }
 
     func removeFeed(_ slot: ICSSlot) throws {
-        try? keychain.delete(account: account(slot))
-        if slot == .other { try? keychain.delete(account: legacyAccount) }
+        var all = loadFeeds()
+        all[slot.rawValue] = nil
+        saveFeeds(all)
     }
 
     func listCalendars() async throws -> [CalendarSourceInfo] {
@@ -128,7 +155,7 @@ final class ICalendarFeedProvider: CalendarProvider {
     }
 
     private func download(_ url: URL) async throws -> String {
-        var req = URLRequest(url: url, timeoutInterval: 20)
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         req.setValue("text/calendar, */*", forHTTPHeaderField: "Accept")
         do {
             let (data, resp) = try await URLSession.shared.data(for: req)
@@ -197,7 +224,7 @@ enum ICalParser {
             let title = unescape(e["SUMMARY"]?.first?.value ?? "Untitled")
             let location = e["LOCATION"]?.first.map { unescape($0.value) }
             let desc = e["DESCRIPTION"]?.first.map { unescape($0.value) } ?? ""
-            let meeting = e["URL"]?.first.flatMap { URL(string: $0.value) } ?? firstURL(in: [location ?? "", desc].joined(separator: " "))
+            let meeting = MeetingProvider.bestURL(in: [e["URL"]?.first?.value ?? "", location ?? "", desc].joined(separator: " "))
 
             var starts: [Date] = [start.start]
             if let rule = e["RRULE"]?.first?.value {
@@ -292,12 +319,5 @@ enum ICalParser {
         s.replacingOccurrences(of: "\\n", with: "\n").replacingOccurrences(of: "\\N", with: "\n")
             .replacingOccurrences(of: "\\,", with: ",").replacingOccurrences(of: "\\;", with: ";")
             .replacingOccurrences(of: "\\\\", with: "\\")
-    }
-
-    private static func firstURL(in text: String) -> URL? {
-        guard let r = try? NSRegularExpression(pattern: "https?://[^\\s<>\"]+"),
-              let m = r.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
-              let range = Range(m.range, in: text) else { return nil }
-        return URL(string: String(text[range]))
     }
 }

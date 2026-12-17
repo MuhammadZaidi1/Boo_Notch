@@ -1,5 +1,7 @@
 import Foundation
 import Combine
+import EventKit
+import AppKit
 
 @MainActor
 final class CalendarSyncService: ObservableObject {
@@ -18,6 +20,7 @@ final class CalendarSyncService: ObservableObject {
     @Published private(set) var feedCounts: [ICSSlot: Int] = [:]
     @Published private(set) var feedSlots: [ICSSlot] = []
     private var refreshTimer: Timer?
+    private var observers: [NSObjectProtocol] = []
 
     init(keychain: KeychainStore, preferences: AppPreferences) {
         self.keychain = keychain
@@ -27,8 +30,18 @@ final class CalendarSyncService: ObservableObject {
         self.reminders = RemindersProvider()
         feedSlots = ics.configuredSlots
         // Keep the calendar live without a manual refresh.
-        refreshTimer = Timer.scheduledTimer(withTimeInterval: 15 * 60, repeats: true) { [weak self] _ in
+        refreshTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.refreshIfAuthorized() }
+        }
+        // Changes made on another device (iPhone, Google, iCloud) land in the store as this notification.
+        let nc = NotificationCenter.default
+        let wake: [(NotificationCenter, Notification.Name)] = [
+            (nc, .EKEventStoreChanged), (nc, NSApplication.didBecomeActiveNotification), (NSWorkspace.shared.notificationCenter, NSWorkspace.didWakeNotification)
+        ]
+        observers = wake.map { center, name in
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in await self?.refreshIfAuthorized() }
+            }
         }
     }
 

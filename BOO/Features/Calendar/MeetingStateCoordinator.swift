@@ -17,6 +17,7 @@ final class MeetingStateCoordinator: ObservableObject {
     private let buddyPass: BuddyPassService
     private let preferences: AppPreferences
     private var timer: Timer?
+    private var cancellables = Set<AnyCancellable>()
 
     @Published private(set) var uiState: MeetingUIState = .none
     private var activeJoinedKey: String?
@@ -36,16 +37,21 @@ final class MeetingStateCoordinator: ObservableObject {
     }
 
     func start() {
-        timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
+        timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
+        // Re-evaluate the moment the calendar changes, so a removed or moved event never lingers in the notch.
+        calendarSync.$events.receive(on: RunLoop.main).sink { [weak self] _ in self?.tick() }.store(in: &cancellables)
         tick()
     }
 
     func tick() {
-        if let key = activeJoinedKey,
-           let event = calendarSync.events.first(where: { $0.dedupeKey == key }) {
-            uiState = .onCall(event)
+        if let key = activeJoinedKey {
+            if let event = calendarSync.events.first(where: { $0.dedupeKey == key }), event.endAt > Date() {
+                uiState = .onCall(event)
+                return
+            }
+            endMeeting() // the meeting ended or was deleted
             return
         }
         guard let next = calendarSync.nextEvent else {
@@ -100,9 +106,12 @@ final class MeetingStateCoordinator: ObservableObject {
 
     var collapsedPriorityMeeting: CalendarEventDTO? {
         switch uiState {
-        case .upcoming(let e, let minutes):
-            return minutes <= preferences.meetingLeadMinutes ? e : nil
-        case .starting(let e), .onCall(let e):
+        case .upcoming(let e, _):
+            let until = e.startAt.timeIntervalSinceNow
+            return until > 0 && until <= TimeInterval(preferences.meetingLeadMinutes * 60) ? e : nil
+        case .starting(let e):
+            return Date().timeIntervalSince(e.startAt) < 600 ? e : nil // "NOW" only for the first 10 minutes
+        case .onCall(let e):
             return e
         case .none:
             return nil

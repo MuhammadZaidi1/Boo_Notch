@@ -41,8 +41,6 @@ struct CalendarSettingsView: View {
             }
             Spacer()
             if calendarSync.isRefreshing { ProgressView().controlSize(.small) }
-            Button("Refresh now") { Task { await calendarSync.refreshIfAuthorized() } }
-                .disabled(calendarSync.isRefreshing)
         }
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 10).fill(Color.accentColor.opacity(0.1)))
@@ -94,7 +92,7 @@ struct CalendarSettingsView: View {
                 ICSFeedRow(slot: slot)
             }
         } header: { Text("ICS subscription links") } footer: {
-            Text("Paste a calendar’s ICS (or webcal://) link. BOO checks the link before saving, refreshes it every 15 minutes, and merges it with your other calendars.")
+            Text("Paste a calendar’s ICS (or webcal://) link. BOO checks the link before saving, refreshes it automatically every few seconds, and merges it with your other calendars.")
         }
     }
 
@@ -102,9 +100,6 @@ struct CalendarSettingsView: View {
 
     private var displaySection: some View {
         Section("Meetings") {
-            Picker("Notify before a meeting", selection: $preferences.meetingLeadMinutes) {
-                ForEach([1, 5, 10, 15, 30, 60], id: \.self) { m in Text("\(m) min").tag(m) }
-            }
             Toggle("Show event titles in the notch", isOn: $preferences.showEventTitles)
         }
     }

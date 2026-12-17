@@ -180,7 +180,7 @@ struct CollapsedMusicView: View {
                         WavesView(active: music.isPlaying)
                     }
                 }
-                .frame(width: 30, height: 24)
+                .frame(width: 22, height: 24)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -189,7 +189,7 @@ struct CollapsedMusicView: View {
                 container.notchWindowController.suppressHoverExpand = h
             }
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(NotchBlobBackground(bottomRadius: 14))
     }

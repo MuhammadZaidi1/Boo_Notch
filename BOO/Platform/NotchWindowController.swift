@@ -52,7 +52,7 @@ final class NotchWindowController: NSObject {
     private func collapsedRect() -> NSRect {
         let spec = collapsedSpec()
         let geo = screenGeometry.primaryGeometry(followActive: preferences.followActiveDisplay)
-        let pill: CGFloat = spec.music ? (geo.hasNotch ? geo.notchWidth + 120 : 240) : (spec.capsuleWidth > 0 ? 0 : 180)
+        let pill: CGFloat = spec.music ? (geo.hasNotch ? geo.notchWidth + 60 : 200) : (spec.capsuleWidth > 0 ? 0 : 180)
         var frame = screenGeometry.collapsedFrame(followActive: preferences.followActiveDisplay, contentWidth: pill)
         let capsule = max(0, spec.capsuleWidth)
         if state.pillWidth != frame.width { state.pillWidth = frame.width } // polled often: publish only real changes
@@ -65,7 +65,14 @@ final class NotchWindowController: NSObject {
     func refreshCollapsedLayout() {
         guard let panel, !isExpanded, !isAnimating else { return }
         let frame = collapsedRect()
-        if panel.frame != frame { panel.setFrame(frame, display: true) }
+        guard panel.frame != frame else { return }
+        // Grow/shrink smoothly so the pill slides out of / back behind the notch as music starts and stops.
+        guard !preferences.reduceMotion, panel.isVisible else { panel.setFrame(frame, display: true); return }
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.28
+            ctx.timingFunction = CAMediaTimingFunction(controlPoints: 0.32, 0.0, 0.18, 1.0)
+            panel.animator().setFrame(frame, display: true)
+        }
     }
 
     init(

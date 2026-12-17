@@ -4,6 +4,7 @@ struct GeneralSettingsView: View {
     @EnvironmentObject var preferences: AppPreferences
     @EnvironmentObject var loginItem: LoginItemManager
     @EnvironmentObject var container: DependencyContainer
+    @AppStorage(PillTheme.storageKey) private var pillTheme = PillTheme.midnight.rawValue
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -41,6 +42,11 @@ struct GeneralSettingsView: View {
                 Text("Static BOO icon in the menu bar. Left- or right-click opens the same menu; it never opens the notch.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                Picker("Pill color", selection: $pillTheme) {
+                    ForEach(PillTheme.allCases) { t in
+                        Label { Text(t.title) } icon: { Image(systemName: "circle.fill").foregroundStyle(t.color) }.tag(t.rawValue)
+                    }
+                }
                 Toggle("Reduce motion", isOn: $preferences.reduceMotion)
                 Toggle("Sound effects", isOn: $preferences.soundEffects)
                 if preferences.soundEffects {

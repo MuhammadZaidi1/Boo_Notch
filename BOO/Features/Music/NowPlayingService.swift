@@ -100,7 +100,7 @@ final class NowPlayingService: ObservableObject {
         if playing { lastPlayingAt = Date() }
         if isPlaying != playing { isPlaying = playing }
         basePosition = pos; baseDate = Date()
-        let show = playing || Date().timeIntervalSince(lastPlayingAt) < 60
+        let show = playing || Date().timeIntervalSince(lastPlayingAt) < 5
         if showInCollapsed != show { showInCollapsed = show }
     }
 

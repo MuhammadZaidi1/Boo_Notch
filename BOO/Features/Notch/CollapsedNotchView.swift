@@ -41,6 +41,7 @@ struct CollapsedNotchView: View {
     @EnvironmentObject var meeting: MeetingStateCoordinator
     @EnvironmentObject var preferences: AppPreferences
     @EnvironmentObject var music: NowPlayingService
+    @AppStorage(PillTheme.storageKey) private var themeRaw = PillTheme.midnight.rawValue
 
     private var musicOn: Bool { preferences.musicEnabled && music.showInCollapsed }
 
@@ -52,7 +53,7 @@ struct CollapsedNotchView: View {
                 pillContent
                     .padding(.horizontal, 14)
                     .frame(width: layout.capsuleWidth, height: 26)
-                    .background(Capsule().fill(Color.black))
+                    .background(Capsule().fill((PillTheme(rawValue: themeRaw) ?? .midnight).color))
                     .frame(maxHeight: .infinity, alignment: .center)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)

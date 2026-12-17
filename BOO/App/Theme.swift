@@ -47,15 +47,35 @@ enum BOOIcon {
 }
 
 
+/// Color of the closed pill / notch body; chosen in Settings → General.
+enum PillTheme: String, CaseIterable, Identifiable {
+    case midnight, graphite, lavender, ocean, forest, rose, amber
+    static let storageKey = "boo.pillTheme"
+    var id: String { rawValue }
+    var title: String { rawValue.capitalized }
+    var color: Color {
+        switch self {
+        case .midnight: return .black
+        case .graphite: return Color(red: 0.16, green: 0.16, blue: 0.18)
+        case .lavender: return Color(red: 0.28, green: 0.24, blue: 0.45)
+        case .ocean: return Color(red: 0.10, green: 0.24, blue: 0.40)
+        case .forest: return Color(red: 0.11, green: 0.28, blue: 0.22)
+        case .rose: return Color(red: 0.42, green: 0.17, blue: 0.27)
+        case .amber: return Color(red: 0.42, green: 0.29, blue: 0.10)
+        }
+    }
+}
+
 /// The notch body: flat top flush with the screen, rounded bottom corners, no border, a fine grain, slightly translucent.
 struct NotchBlobBackground: View {
     var bottomRadius: CGFloat = 16
+    @AppStorage(PillTheme.storageKey) private var themeRaw = PillTheme.midnight.rawValue
 
     var body: some View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: bottomRadius,
                                            bottomTrailingRadius: bottomRadius, topTrailingRadius: 0, style: .continuous)
         shape
-            .fill(BOOTheme.panelBackground.opacity(0.94))
+            .fill((PillTheme(rawValue: themeRaw) ?? .midnight).color)
             .overlay(Canvas { ctx, size in
                 var seed: UInt64 = 0x9E3779B97F4A7C15
                 func next() -> Double {

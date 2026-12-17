@@ -32,6 +32,11 @@ echo "==> Refreshing Launch Services…"
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u \
   "$HOME/Library/Developer/Xcode/DerivedData" 2>/dev/null || true
 
+# Drop cached icons so the new app icon shows in Finder, the Dock and the menu bar right away.
+touch /Applications/BOO.app
+killall iconservicesagent 2>/dev/null || true
+killall Dock 2>/dev/null || true
+
 VERSION=$(defaults read /Applications/BOO.app/Contents/Info CFBundleShortVersionString 2>/dev/null || echo "?")
 BUILD=$(defaults read /Applications/BOO.app/Contents/Info CFBundleVersion 2>/dev/null || echo "?")
 echo "==> Installed BOO $VERSION ($BUILD) at /Applications/BOO.app"

@@ -4,14 +4,12 @@ import SwiftUI
 @MainActor
 final class MenuBarStatusController: NSObject {
     private var statusItem: NSStatusItem?
-    private let onToggleNotch: () -> Void
     private let onOpenSettings: () -> Void
     private let usage: () -> [UsageSnapshot]
     private var look: CompanionLook = .boo
 
-    init(usage: @escaping () -> [UsageSnapshot], onToggleNotch: @escaping () -> Void, onOpenSettings: @escaping () -> Void) {
+    init(usage: @escaping () -> [UsageSnapshot], onOpenSettings: @escaping () -> Void) {
         self.usage = usage
-        self.onToggleNotch = onToggleNotch
         self.onOpenSettings = onOpenSettings
         super.init()
     }
@@ -41,17 +39,8 @@ final class MenuBarStatusController: NSObject {
         }
     }
 
-    @objc private func handleClick(_ sender: Any?) {
-        guard let event = NSApp.currentEvent else {
-            onToggleNotch()
-            return
-        }
-        if event.type == .rightMouseUp {
-            showMenu()
-        } else {
-            onToggleNotch()
-        }
-    }
+    /// Left- and right-click open the same dropdown; neither touches the notch.
+    @objc private func handleClick(_ sender: Any?) { showMenu() }
 
     private func showMenu() {
         let menu = NSMenu()
@@ -65,7 +54,6 @@ final class MenuBarStatusController: NSObject {
             menu.addItem(.separator())
         }
         if !snaps.isEmpty { menu.addItem(makeItem("Usage Details…", #selector(openSettings))) }
-        menu.addItem(makeItem("Toggle Notch", #selector(toggleNotch)))
         menu.addItem(makeItem("Settings…", #selector(openSettings)))
         menu.addItem(.separator())
         menu.addItem(makeItem("Quit BOO", #selector(quitApp)))
@@ -80,7 +68,6 @@ final class MenuBarStatusController: NSObject {
         return item
     }
 
-    @objc private func toggleNotch() { onToggleNotch() }
     @objc private func openSettings() { onOpenSettings() }
     @objc private func quitApp() { NSApp.terminate(nil) }
 }

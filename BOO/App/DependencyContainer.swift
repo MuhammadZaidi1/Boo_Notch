@@ -29,6 +29,7 @@ final class DependencyContainer: ObservableObject {
     let meetingStateCoordinator: MeetingStateCoordinator
     let usageAggregator: UsageAggregator
     let keepAwakeManager: KeepAwakeManager
+    private(set) var meetingBlob: MeetingBlobController!
     let analytics: AnonymousAnalyticsManager
     private(set) var menuBarStatus: MenuBarStatusController!
     private var cancellables = Set<AnyCancellable>()
@@ -76,11 +77,20 @@ final class DependencyContainer: ObservableObject {
         hotkeyManager = HotkeyManager(preferences: preferences)
         menuBarStatus = MenuBarStatusController(
             usage: { [weak self] in self?.usageAggregator.visibleSnapshots() ?? [] },
-            onToggleNotch: { [weak self] in self?.notchWindowController.toggleExpanded() },
             onOpenSettings: { [weak self] in self?.mainWindowController.show() }
         )
 
         wireCallbacks()
+    }
+
+    /// Every permission BOO needs, asked once, the first time the app opens.
+    func requestFirstLaunchPermissions() async {
+        guard !preferences.permissionsRequested else { return }
+        preferences.permissionsRequested = true
+        _ = await notificationPermissionManager.request()
+        await calendarSyncService.connectApple()
+        _ = await calendarSyncService.reminders.requestAccess()
+        await keepAwakeManager.requestLidGuardPermission()
     }
 
     func bootstrap() {
@@ -98,6 +108,7 @@ final class DependencyContainer: ObservableObject {
             self?.companionStore.syncWithTimer(self?.focusTimerEngine)
             self?.keepAwakeManager.handleFocusState(self?.focusTimerEngine.state ?? .idle)
         }
+        meetingBlob = MeetingBlobController(meeting: meetingStateCoordinator, companionStore: companionStore, preferences: preferences, screenGeometry: screenGeometry, notchWindow: notchWindowController)
         meetingStateCoordinator.start()
     }
 

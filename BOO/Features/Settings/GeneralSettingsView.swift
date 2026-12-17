@@ -35,11 +35,16 @@ struct GeneralSettingsView: View {
                     get: { preferences.showMenuBarIcon },
                     set: { container.setMenuBarIconVisible($0) }
                 ))
-                Text("Menu bar item sits with Wi‑Fi / Control Center icons. Left-click toggles the notch; right-click opens a menu.")
+                Text("Static BOO icon in the menu bar. Left- or right-click opens the same menu; it never opens the notch.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Toggle("Reduce motion", isOn: $preferences.reduceMotion)
                 Toggle("Sound effects", isOn: $preferences.soundEffects)
+                if preferences.soundEffects {
+                    SoundPickerRow(title: "Task completed", selection: $preferences.taskDoneSound, volume: 0.3)
+                    SoundPickerRow(title: "Timer finished", selection: $preferences.timerDoneSound)
+                    SoundPickerRow(title: "Break finished", selection: $preferences.breakDoneSound)
+                }
                 Toggle("Hide panel from screen capture (best-effort)", isOn: Binding(
                     get: { preferences.hideFromScreenCapture },
                     set: {
@@ -52,6 +57,24 @@ struct GeneralSettingsView: View {
             }
             .formStyle(.grouped)
             .scrollDisabled(true)
+        }
+    }
+}
+
+private struct SoundPickerRow: View {
+    let title: String
+    @Binding var selection: String
+    var volume: Float = 0.6
+
+    var body: some View {
+        HStack {
+            Picker(title, selection: $selection) {
+                ForEach(BOOSound.library, id: \.self) { Text($0).tag($0) }
+            }
+            .onChange(of: selection) { _, new in BOOSound.play(new, volume: volume) }
+            Button { BOOSound.play(selection, volume: volume) } label: { Image(systemName: "play.fill") }
+                .buttonStyle(.borderless)
+                .help("Preview")
         }
     }
 }

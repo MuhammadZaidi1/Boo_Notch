@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         container.focusTimerEngine.restoreIfNeeded()
         container.systemActivityMonitor.start()
         Task {
+            await container.requestFirstLaunchPermissions()
             await container.calendarSyncService.refreshIfAuthorized()
             await container.usageAggregator.refreshAll()
         }

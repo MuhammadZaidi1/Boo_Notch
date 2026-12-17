@@ -9,9 +9,6 @@ final class AppPreferences: ObservableObject {
     @Published var launchAtLogin: Bool {
         didSet { defaults.set(launchAtLogin, forKey: Keys.launchAtLogin) }
     }
-    @Published var showCompanionCollapsed: Bool {
-        didSet { defaults.set(showCompanionCollapsed, forKey: Keys.showCompanionCollapsed) }
-    }
     @Published var openOnHover: Bool {
         didSet { defaults.set(openOnHover, forKey: Keys.openOnHover) }
     }
@@ -27,11 +24,21 @@ final class AppPreferences: ObservableObject {
             NSApp.setActivationPolicy(showDockIcon ? .regular : .accessory)
         }
     }
-    @Published var showMenuBarIcon: Bool {
-        didSet { defaults.set(showMenuBarIcon, forKey: Keys.showMenuBarIcon) }
-    }
     @Published var reduceMotion: Bool {
         didSet { defaults.set(reduceMotion, forKey: Keys.reduceMotion) }
+    }
+    @Published var taskDoneSound: String {
+        didSet { defaults.set(taskDoneSound, forKey: Keys.taskDoneSound) }
+    }
+    @Published var timerDoneSound: String {
+        didSet { defaults.set(timerDoneSound, forKey: Keys.timerDoneSound) }
+    }
+    @Published var breakDoneSound: String {
+        didSet { defaults.set(breakDoneSound, forKey: Keys.breakDoneSound) }
+    }
+    var permissionsRequested: Bool {
+        get { defaults.bool(forKey: "boo.permissionsRequested") }
+        set { defaults.set(newValue, forKey: "boo.permissionsRequested") }
     }
     @Published var soundEffects: Bool {
         didSet { defaults.set(soundEffects, forKey: Keys.soundEffects) }
@@ -93,6 +100,16 @@ final class AppPreferences: ObservableObject {
     @Published var showClaudeMeter: Bool {
         didSet { defaults.set(showClaudeMeter, forKey: Keys.showClaudeMeter) }
     }
+    @Published var showCompanionCollapsed: Bool {
+        didSet { defaults.set(showCompanionCollapsed, forKey: Keys.showCompanionCollapsed) }
+    }
+    @Published var showMenuBarIcon: Bool {
+        didSet { defaults.set(showMenuBarIcon, forKey: Keys.showMenuBarIcon) }
+    }
+    /// Reminders card/list shows only items due today (or overdue); undated and future ones are hidden.
+    @Published var remindersTodayOnly: Bool {
+        didSet { defaults.set(remindersTodayOnly, forKey: Keys.remindersTodayOnly) }
+    }
     @Published var showCursorMeter: Bool {
         didSet { defaults.set(showCursorMeter, forKey: Keys.showCursorMeter) }
     }
@@ -111,14 +128,15 @@ final class AppPreferences: ObservableObject {
 
     private enum Keys {
         static let launchAtLogin = "boo.launchAtLogin"
-        static let showCompanionCollapsed = "boo.showCompanionCollapsed"
         static let openOnHover = "boo.openOnHover"
         static let hoverDelayMs = "boo.hoverDelayMs"
         static let followActiveDisplay = "boo.followActiveDisplay"
         static let showDockIcon = "boo.showDockIcon"
-        static let showMenuBarIcon = "boo.showMenuBarIcon"
         static let reduceMotion = "boo.reduceMotion"
         static let soundEffects = "boo.soundEffects"
+        static let taskDoneSound = "boo.taskDoneSound"
+        static let timerDoneSound = "boo.timerDoneSound"
+        static let breakDoneSound = "boo.breakDoneSound"
         static let hideFromScreenCapture = "boo.hideFromScreenCapture"
         static let focusMinutes = "boo.focusMinutes"
         static let shortBreakMinutes = "boo.shortBreakMinutes"
@@ -139,6 +157,9 @@ final class AppPreferences: ObservableObject {
         static let showCodexMeter = "boo.showCodexMeter"
         static let showClaudeMeter = "boo.showClaudeMeter"
         static let showCursorMeter = "boo.showCursorMeter"
+        static let showCompanionCollapsed = "boo.showCompanionCollapsed"
+        static let showMenuBarIcon = "boo.showMenuBarIcon"
+        static let remindersTodayOnly = "boo.remindersTodayOnly"
         static let enabledReminderListIDs = "boo.enabledReminderListIDs"
         static let enabledCalendarIDs = "boo.enabledCalendarIDs"
         static let globalHotkeyKeyCode = "boo.globalHotkeyKeyCode"
@@ -148,14 +169,15 @@ final class AppPreferences: ObservableObject {
     init() {
         let d = UserDefaults.standard
         launchAtLogin = d.object(forKey: Keys.launchAtLogin) as? Bool ?? false
-        showCompanionCollapsed = d.object(forKey: Keys.showCompanionCollapsed) as? Bool ?? true
         openOnHover = d.object(forKey: Keys.openOnHover) as? Bool ?? true
         hoverDelayMs = d.object(forKey: Keys.hoverDelayMs) as? Double ?? 100
         followActiveDisplay = d.object(forKey: Keys.followActiveDisplay) as? Bool ?? false
         showDockIcon = d.object(forKey: Keys.showDockIcon) as? Bool ?? true
-        showMenuBarIcon = d.object(forKey: Keys.showMenuBarIcon) as? Bool ?? true
         reduceMotion = d.object(forKey: Keys.reduceMotion) as? Bool ?? false
         soundEffects = d.object(forKey: Keys.soundEffects) as? Bool ?? true
+        taskDoneSound = d.string(forKey: Keys.taskDoneSound) ?? "Pop"
+        timerDoneSound = d.string(forKey: Keys.timerDoneSound) ?? "Glass"
+        breakDoneSound = d.string(forKey: Keys.breakDoneSound) ?? "Glass"
         hideFromScreenCapture = d.object(forKey: Keys.hideFromScreenCapture) as? Bool ?? true
         focusMinutes = d.object(forKey: Keys.focusMinutes) as? Int ?? 25
         shortBreakMinutes = d.object(forKey: Keys.shortBreakMinutes) as? Int ?? 5
@@ -177,6 +199,9 @@ final class AppPreferences: ObservableObject {
         showCodexMeter = d.object(forKey: Keys.showCodexMeter) as? Bool ?? false
         showClaudeMeter = d.object(forKey: Keys.showClaudeMeter) as? Bool ?? false
         showCursorMeter = d.object(forKey: Keys.showCursorMeter) as? Bool ?? false
+        showCompanionCollapsed = d.object(forKey: Keys.showCompanionCollapsed) as? Bool ?? true
+        showMenuBarIcon = d.object(forKey: Keys.showMenuBarIcon) as? Bool ?? true
+        remindersTodayOnly = d.object(forKey: Keys.remindersTodayOnly) as? Bool ?? false
         enabledReminderListIDs = d.stringArray(forKey: Keys.enabledReminderListIDs) ?? []
         enabledCalendarIDs = d.stringArray(forKey: Keys.enabledCalendarIDs) ?? []
         // Default ⌃⌥B (keyCode 11 = B). Avoids Option+Space / Spotlight / Siri conflicts.

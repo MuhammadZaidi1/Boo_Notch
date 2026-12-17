@@ -45,3 +45,27 @@ enum BOOIcon {
         return NSImage(cgImage: cg, size: NSSize(width: size, height: size))
     }
 }
+
+
+/// The notch body: flat top flush with the screen, rounded bottom corners, no border, a fine grain, slightly translucent.
+struct NotchBlobBackground: View {
+    var bottomRadius: CGFloat = 16
+
+    var body: some View {
+        let shape = UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: bottomRadius,
+                                           bottomTrailingRadius: bottomRadius, topTrailingRadius: 0, style: .continuous)
+        shape
+            .fill(BOOTheme.panelBackground.opacity(0.94))
+            .overlay(Canvas { ctx, size in
+                var seed: UInt64 = 0x9E3779B97F4A7C15
+                func next() -> Double {
+                    seed = seed &* 6364136223846793005 &+ 1442695040888963407
+                    return Double(seed >> 33) / Double(1 << 31)
+                }
+                for _ in 0..<Int(size.width * size.height / 60) {
+                    let r = CGRect(x: next() * size.width, y: next() * size.height, width: 1, height: 1)
+                    ctx.fill(Path(r), with: .color(.white.opacity(next() * 0.07)))
+                }
+            }.clipShape(shape).allowsHitTesting(false))
+    }
+}

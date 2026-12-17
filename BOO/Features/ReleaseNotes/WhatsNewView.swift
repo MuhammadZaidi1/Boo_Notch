@@ -41,6 +41,8 @@ struct AboutSettingsView: View {
                 .foregroundStyle(.secondary)
             Link("Privacy policy (configure URL)", destination: URL(string: "https://example.com/boo-privacy")!)
                 .disabled(true)
+            Divider()
+            Button("Quit BOO", role: .destructive) { NSApp.terminate(nil) }
         }
     }
 }

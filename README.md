@@ -84,7 +84,7 @@ Boo Notch is distributed as a disk image (DMG).
 
 | File | What it is | Requirements | Download |
 |---|---|---|---|
-| **BOO.dmg** | Installer. Open it and drag **BOO** into **Applications**. | Apple Silicon Mac, macOS 14 or later | [Download BOO.dmg](https://github.com/connect-abdullah/Boo_Notch/raw/main/dist/BOO.dmg) |
+| **BOO.dmg** | Installer. Open it and drag **BOO** into **Applications**. | Apple Silicon Mac, macOS 14 or later | [Download BOO.dmg](https://github.com/connect-abdullah/Boo_Notch/releases) |
 | Source code | Build it yourself, see [Set up locally](#set-up-locally) | Xcode, Apple Silicon Mac | [View on GitHub](https://github.com/connect-abdullah/Boo_Notch) |
 
 **First launch:** I don't have an Apple Developer account yet, so this build is ad-hoc signed and not notarized by Apple. macOS will show a warning the first time you open it. This is expected and the app is not damaged.

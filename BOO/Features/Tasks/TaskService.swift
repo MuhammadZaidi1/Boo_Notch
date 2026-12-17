@@ -6,7 +6,7 @@ import Combine
 final class TaskService: ObservableObject {
     private let modelContext: ModelContext
     @Published private(set) var tasks: [TaskItem] = []
-    @Published var pageOffset: Int = 0
+    var showCompleted: Bool { UserDefaults.standard.object(forKey: "boo.showCompletedTasks") as? Bool ?? true }
 
     init(modelContext: ModelContext) {
         self.modelContext = modelContext
@@ -135,33 +135,16 @@ final class TaskService: ObservableObject {
         refresh()
     }
 
-    /// Open tasks first, then completed (kept visible with strikethrough — not removed).
+    /// Completed tasks keep their original position (struck through), unless hidden in Settings.
     var listedTasks: [TaskItem] {
-        let open = tasks.filter { !$0.isCompleted }
+        tasks.filter { showCompleted || !$0.isCompleted }
             .sorted { ($0.sortOrder, $0.createdAt) < ($1.sortOrder, $1.createdAt) }
-        let done = tasks.filter(\.isCompleted)
-            .sorted { ($0.completedAt ?? .distantPast) > ($1.completedAt ?? .distantPast) }
-        return open + done
     }
 
-    func visiblePage(limit: Int) -> [TaskItem] {
-        let all = listedTasks
-        guard !all.isEmpty else { return [] }
-        let start = min(pageOffset, max(0, all.count - 1))
-        let end = min(start + limit, all.count)
-        return Array(all[start..<end])
-    }
-
-    func hasMore(limit: Int) -> Bool {
-        listedTasks.count > pageOffset + limit
-    }
-
-    func pageMore(limit: Int) {
-        if hasMore(limit: limit) {
-            pageOffset += limit
-        } else {
-            pageOffset = 0
-        }
+    func clearCompleted() {
+        tasks.filter(\.isCompleted).forEach(modelContext.delete)
+        save()
+        refresh()
     }
 
     static func isValidHTTPURL(_ string: String) -> Bool {

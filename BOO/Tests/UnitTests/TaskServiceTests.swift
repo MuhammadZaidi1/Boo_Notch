@@ -21,15 +21,15 @@ final class TaskServiceTests: XCTestCase {
         XCTAssertTrue(service.listedTasks[0].isCompleted)
     }
 
-    func testPagination() {
+    func testCompletedTaskKeepsPosition() {
         let persistence = PersistenceController(inMemory: true)
         let service = TaskService(modelContext: persistence.mainContext)
-        for i in 0..<10 { service.addTask(title: "T\(i)") }
-        let page = service.visiblePage(limit: 4)
-        XCTAssertEqual(page.count, 4)
-        XCTAssertTrue(service.hasMore(limit: 4))
-        service.pageMore(limit: 4)
-        XCTAssertEqual(service.pageOffset, 4)
+        for t in ["A", "B", "C"] { service.addTask(title: t) }
+        let before = service.listedTasks.map(\.title)
+        service.complete(service.listedTasks[0])
+        XCTAssertEqual(service.listedTasks.map(\.title), before)
+        service.clearCompleted()
+        XCTAssertEqual(service.listedTasks.count, 2)
     }
 
     func testOnlyOneActiveFocus() throws {

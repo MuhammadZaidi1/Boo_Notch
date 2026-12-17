@@ -23,7 +23,7 @@ private struct NotchStage: View {
                 ExpandedNotchView()
                     .frame(width: state.expandedSize.width, height: state.expandedSize.height, alignment: .top)
                     .opacity(state.expanded ? 1 : 0)
-                    .animation(state.expanded ? .easeOut(duration: 0.18).delay(0.08) : .easeIn(duration: 0.08), value: state.expanded)
+                    .animation(state.expanded ? .easeOut(duration: 0.16).delay(0.10) : .easeIn(duration: 0.09), value: state.expanded)
                     .allowsHitTesting(state.expanded)
             } else {
                 CollapsedNotchView(layout: state)

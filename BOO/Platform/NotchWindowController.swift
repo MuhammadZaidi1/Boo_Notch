@@ -259,18 +259,29 @@ final class NotchWindowController: NSObject {
         state.fadeDuration = reduce ? 0.01 : 0.16
         state.expanded = false
         panel.orderFrontRegardless()
-        animate(
-            to: frame,
-            duration: reduce ? 0 : 0.30,
-            curve: CAMediaTimingFunction(controlPoints: 0.32, 0.0, 0.18, 1.0)
-        ) { [weak self] in
-            guard let self, !self.isExpanded else { return }
-            self.state.contentMounted = false
-            self.isAnimating = false
-            if panel.isKeyWindow { panel.resignKey() }
-            // Re-arm only once the pointer is truly off the pill.
-            self.hoverArmed = !self.pointerInsidePanel()
-            self.finishAnimation()
+        let shrink = { [weak self] in
+            self?.animate(
+                to: frame,
+                duration: reduce ? 0 : 0.22,
+                curve: CAMediaTimingFunction(controlPoints: 0.4, 0.0, 0.2, 1.0)
+            ) { [weak self] in
+                guard let self, !self.isExpanded else { return }
+                self.state.contentMounted = false
+                self.isAnimating = false
+                if panel.isKeyWindow { panel.resignKey() }
+                // Re-arm only once the pointer is truly off the pill.
+                self.hoverArmed = !self.pointerInsidePanel()
+                self.finishAnimation()
+            }
+        }
+        if reduce { shrink(); return }
+        // Content fades out first, then the black shape shrinks back into the notch.
+        isAnimating = true
+        animationToken += 1
+        let token = animationToken
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) { [weak self] in
+            guard let self, self.animationToken == token, !self.isExpanded else { return } // a newer expand/collapse took over
+            shrink()
         }
     }
 
@@ -286,7 +297,7 @@ final class NotchWindowController: NSObject {
         state.expandedSize = frame.size
         state.contentMounted = true
         let reduce = preferences.reduceMotion
-        state.fadeDuration = reduce ? 0.01 : 0.26
+        state.fadeDuration = reduce ? 0.01 : 0.16
         // Mount first, flip next tick: layout settles un-animated, only the fade animates (no "oval" morph).
         DispatchQueue.main.async { [weak self] in self?.state.expanded = true }
         // Build the card now, before the frame animation starts, so mounting it never costs frames mid-animation.
@@ -295,8 +306,8 @@ final class NotchWindowController: NSObject {
         panel.orderFrontRegardless()
         animate(
             to: frame,
-            duration: reduce ? 0 : 0.30,
-            curve: CAMediaTimingFunction(controlPoints: 0.22, 1.0, 0.36, 1.0)
+            duration: reduce ? 0 : 0.24,
+            curve: CAMediaTimingFunction(controlPoints: 0.16, 1.0, 0.3, 1.0)
         ) { [weak self] in
             self?.isAnimating = false
         }

@@ -65,6 +65,10 @@ final class NowPlayingService: ObservableObject {
     // MARK: Polling
 
     private var idleTicks = 0
+    /// After a click the player takes a moment to catch up; until then polls must not undo what the user just did.
+    private var holdPlayingUntil = Date.distantPast
+    private var holdSeekUntil = Date.distantPast
+    private var commandsInFlight = 0
 
     private func start() {
         guard timer == nil else { return }
@@ -78,10 +82,10 @@ final class NowPlayingService: ObservableObject {
         track = nil; isPlaying = false; artwork = nil; showInCollapsed = false; lyrics = .hidden
     }
 
-    private func poll() {
-        guard !polling else { return }
+    private func poll(force: Bool = false) {
+        guard !polling, commandsInFlight == 0 else { return }
         // Nothing playing and nothing on screen: look every 3rd second instead of every second.
-        if !isPlaying, !showInCollapsed { idleTicks += 1; if idleTicks % 3 != 0 { return } }
+        if !force, !isPlaying, !showInCollapsed { idleTicks += 1; if idleTicks % 3 != 0 { return } }
         polling = true
         Task {
             let found = await Task.detached { Self.query() }.value
@@ -100,31 +104,58 @@ final class NowPlayingService: ObservableObject {
         if t != track {
             track = t
             loadDetails(for: t)
+            holdSeekUntil = .distantPast
         }
-        if playing { lastPlayingAt = Date() }
-        if isPlaying != playing { isPlaying = playing }
-        basePosition = pos; baseDate = Date()
-        let show = playing || Date().timeIntervalSince(lastPlayingAt) < 5
+        var nowPlaying = playing
+        if Date() < holdPlayingUntil {
+            if nowPlaying == isPlaying { holdPlayingUntil = .distantPast } // the player caught up
+            else { nowPlaying = isPlaying } // stale answer from before the click
+        }
+        if nowPlaying { lastPlayingAt = Date() }
+        if isPlaying != nowPlaying { isPlaying = nowPlaying }
+        if Date() >= holdSeekUntil, Date() >= holdPlayingUntil { basePosition = pos; baseDate = Date() }
+        let show = nowPlaying || Date().timeIntervalSince(lastPlayingAt) < 5
         if showInCollapsed != show { showInCollapsed = show }
     }
 
     // MARK: Controls
 
-    func togglePlayPause() { isPlaying.toggle(); baseDate = Date(); lastPlayingAt = Date(); command("playpause") }
+    func togglePlayPause() {
+        basePosition = position() // freeze where we are, or pausing would jump the bar back to the last poll
+        isPlaying.toggle(); baseDate = Date(); lastPlayingAt = Date()
+        holdPlayingUntil = Date().addingTimeInterval(1.5)
+        command("playpause")
+    }
     /// Jumps to a point in the song (both Spotify and Music accept a position in whole seconds).
     func seek(to seconds: TimeInterval) {
         let t = min(max(0, seconds), track?.duration ?? seconds)
         basePosition = t; baseDate = Date()
-        command("set player position to \(Int(t))")
+        holdSeekUntil = Date().addingTimeInterval(1.2)
+        command("set player position to \(Int(t))", seekTo: Int(t))
     }
     func next() { command("next track") }
     func previous() { command("previous track") }
 
-    private func command(_ verb: String) {
+    private func command(_ verb: String, seekTo seconds: Int? = nil) {
         guard let source = track?.source else { return }
-        Task.detached {
-            _ = Self.run("tell application \"\(source.rawValue)\" to \(verb)")
-            await MainActor.run { self.poll() }
+        commandsInFlight += 1
+        Task.detached(priority: .userInitiated) {
+            if let seconds { _ = Self.seek(source, to: seconds) }
+            else { _ = Self.run("tell application \"\(source.rawValue)\" to \(verb)") }
+            await MainActor.run {
+                self.commandsInFlight -= 1
+                self.pollSoon()
+            }
+        }
+    }
+
+    /// The player applies a command a beat later: look again shortly, not only at the next 1 s tick.
+    private func pollSoon() {
+        Task {
+            for ms in [250, 500] {
+                try? await Task.sleep(for: .milliseconds(ms))
+                poll(force: true)
+            }
         }
     }
 
@@ -136,7 +167,31 @@ final class NowPlayingService: ObservableObject {
     private nonisolated static func run(_ source: String) -> NSAppleEventDescriptor? {
         scriptLock.lock(); defer { scriptLock.unlock() }
         var err: NSDictionary?
-        return NSAppleScript(source: source)?.executeAndReturnError(&err)
+        return compiled(source)?.executeAndReturnError(&err)
+    }
+
+    /// Compiled scripts, reused: compiling is most of a command's latency. Guarded by `scriptLock`.
+    private nonisolated(unsafe) static var scripts: [String: NSAppleScript] = [:]
+    private nonisolated static func compiled(_ source: String) -> NSAppleScript? {
+        if let s = scripts[source] { return s }
+        guard let s = NSAppleScript(source: source) else { return nil }
+        scripts[source] = s
+        return s
+    }
+
+    /// Jumps to a position through one compiled handler, so scrubbing never recompiles a script.
+    private nonisolated static func seek(_ source: MusicSource, to seconds: Int) -> NSAppleEventDescriptor? {
+        scriptLock.lock(); defer { scriptLock.unlock() }
+        guard let script = compiled("on seek(n)\ntell application \"\(source.rawValue)\" to set player position to n\nend seek") else { return nil }
+        let event = NSAppleEventDescriptor(eventClass: 0x61736372 /* ascr */, eventID: 0x70736272 /* psbr */,
+                                           targetDescriptor: NSAppleEventDescriptor.currentProcess(),
+                                           returnID: -1 /* auto */, transactionID: 0 /* any */)
+        event.setParam(NSAppleEventDescriptor(string: "seek"), forKeyword: 0x736E616D /* snam */)
+        let args = NSAppleEventDescriptor.list()
+        args.insert(NSAppleEventDescriptor(int32: Int32(seconds)), at: 1)
+        event.setParam(args, forKeyword: keyDirectObject)
+        var err: NSDictionary?
+        return script.executeAppleEvent(event, error: &err)
     }
 
     private nonisolated static func query() -> (NowTrack, Bool, TimeInterval)? {

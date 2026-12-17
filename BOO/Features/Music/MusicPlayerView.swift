@@ -88,7 +88,7 @@ private struct ProgressRow: View {
     @State private var scrub: Double?
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.25)) { ctx in
+        TimelineView(.animation(minimumInterval: 1.0 / 20)) { ctx in
             let pos = music.position(at: ctx.date)
             let fraction = scrub ?? (duration > 0 ? pos / duration : 0)
             VStack(spacing: 4) {

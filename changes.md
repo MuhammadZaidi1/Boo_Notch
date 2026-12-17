@@ -56,6 +56,18 @@ Root causes found and fixed in `NotchWindowController.swift` / `CollapsedNotchVi
 - Not changed: the design, curves, durations (0.30 s expand/collapse, 0.28 s width change), hover delay and fade timings.
 - Verified: build, 21 unit tests, and a screen recording of expand then collapse on this notch Mac (no layout jumps visible in the frames). Not verified: a measured 60 FPS figure, other notch sizes, or a Mac without a notch; neither was available here.
 
+## 10. Animation style from your recording + music responsiveness
+Reference: `Screen Recording 2026-12-18 at 3.11.51 AM.mov` (shape grows first, then content fades in; on close, content fades out first, then the shape shrinks).
+- `NotchWindowController.swift`: open = 0.24 s fast ease-out frame growth (was 0.30 s); close = content fades for 0.09 s, then the frame shrinks over 0.22 s (was shrinking while the content was still fading). The delayed shrink is cancelled if a new expand/collapse starts.
+- `NotchRootView.swift`: content fade-in 0.16 s starting 0.10 s after the shape starts growing; fade-out 0.09 s.
+- Checked on a recording of this build: shape appears before content on open; content fades before the shape shrinks on close.
+- Play/pause (`NowPlayingService.swift`): a poll that was already in flight used to report the old state right after a click and flip the button back; the clicked state is now held (up to 1.5 s, released as soon as the player confirms). Pausing also froze the bar at the last poll position and jumped it back; it now freezes at the true position.
+- Seek: the poll's whole-second position no longer overwrites a seek for 1.2 s, so the bar stays where you released it. Seeking goes through one compiled AppleScript handler instead of compiling a script per scrub.
+- All AppleScripts are compiled once and reused (also lowers the cost of the 1 s poll). After any command the player is re-checked at 250 ms and 500 ms instead of waiting for the next tick.
+- The progress bar redraws at 20 fps while the music tab is open (was 4 fps).
+- Not verified: play/pause and seek against a live Spotify/Music session (I did not touch your player). The handler mechanism itself was tested separately and works (returned the right value, re-run takes microseconds).
+- Not changed: the lyrics refresh rate, the music pill layout.
+
 ## Tests
 - New: `testFeatureTogglesAndPresets` in `UsageAndCalendarTests.swift`. All 21 unit tests pass.
 

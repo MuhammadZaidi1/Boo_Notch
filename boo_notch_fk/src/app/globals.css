@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-ink: #1d1d1f;
+  --color-muted: #6e6e73;
+  --color-surface: #f5f5f7;
+  --color-accent: #5b4b99;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+body { background: #fff; color: var(--color-ink); font-family: var(--font-sans), system-ui, sans-serif; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition-duration: 0.01ms !important; }
+}
+
+/* The companion blinks like the one in the app: eyes close over 0.16s every 3.8s. */
+@keyframes boo-blink { 0%, 4.2%, 100% { transform: scaleY(1); } 2.1% { transform: scaleY(0.1); } }
+.boo-eye { transform-box: fill-box; transform-origin: center; animation: boo-blink 3.8s infinite; }
+@media (prefers-reduced-motion: reduce) { .boo-eye { animation: none; } }

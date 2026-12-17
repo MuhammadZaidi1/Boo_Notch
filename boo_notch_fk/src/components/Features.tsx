@@ -1,0 +1,91 @@
+import { Demo } from "./Demo";
+import { Heading } from "./ui";
+
+type Card = { l1: string; l2: string; body: string; video?: string; poster?: string; alt?: string };
+
+const CARDS: Card[] = [
+  { l1: "One task.", l2: "Your full attention.", body: "Start a focus session straight from a task. Pause by hand, or let Boo pause on lock and sleep.", video: "/videos/focus.mp4", poster: "/images/open.png", alt: "Checking off a task, then starting a 25 minute focus timer from the notch" },
+  { l1: "Never miss a meeting.", l2: "Join in one click.", body: "Boo reads Apple Calendar and iCal links. A meeting shows up minutes before it starts, with a Join button.", video: "/videos/meeting.mp4", poster: "/images/meet.png", alt: "A meeting reminder expanding from the notch, then joining the call" },
+  { l1: "Look back.", l2: "See your progress.", body: "Tasks finished, focus time and streaks for the week, kept on your Mac.", video: "/videos/insights.mp4", poster: "/images/insights.png", alt: "The weekly insights view with a bar chart of tasks per day" },
+  { l1: "Keep Mac awake.", l2: "For as long as you need.", body: "Pick a duration, or keep it awake only while a focus session runs.", video: "/videos/awake.mp4", poster: "/images/awake.png", alt: "Choosing four hours and starting Keep Awake" },
+];
+
+const METERS: [string, string, number[]][] = [
+  ["Claude", "5-hour and weekly", [42, 18]],
+  ["Codex", "from session logs", [27]],
+  ["Cursor", "dashboard link", [9]],
+];
+
+function Meters() {
+  return (
+    <div className="relative flex h-full min-h-56 flex-col justify-center gap-5 rounded-2xl bg-[#120F17] p-7 font-mono text-[13px] text-[#9E99A8]">
+      {METERS.map(([name, note, bars]) => (
+        <div key={name}>
+          <div className="mb-2 flex justify-between"><b className="font-medium text-[#F5F2EE]">{name.toUpperCase()}</b><span>{note}</span></div>
+          {bars.map((p, i) => (
+            <div key={i} className="mb-1.5 h-1.5 rounded-full bg-white/10"><div className="h-full rounded-full" style={{ width: `${p}%`, background: i === 0 ? "#8CD1B3" : "#EBB86B" }} /></div>
+          ))}
+        </div>
+      ))}
+      <span className="absolute right-5 top-4 text-[11px]">sample data</span>
+    </div>
+  );
+}
+
+const SYNC: [string, string][] = [["Pay rent", "Today"], ["Pick up parcel", "5:00 PM"], ["Call mom", "Tomorrow"]];
+
+function Sync() {
+  return (
+    <div className="flex h-full min-h-56 flex-col justify-center gap-3 rounded-2xl bg-[#120F17] p-7 text-[14px] text-[#F5F2EE]">
+      <div className="flex items-center justify-between font-mono text-[12px] text-[#9E99A8]"><span>REMINDERS</span><span>iCloud · sample data</span></div>
+      {SYNC.map(([t, d]) => (
+        <div key={t} className="flex items-center gap-3 rounded-xl bg-white/[0.06] px-4 py-3">
+          <span className="size-4 rounded-full border-2 border-[#8CD1B3]" aria-hidden />
+          <span className="flex-1">{t}</span><span className="text-[#9E99A8]">{d}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Features() {
+  return (
+    <section id="features" className="mx-auto max-w-6xl px-5 py-24">
+      <Heading line1="Everything you need." line2="Nothing in the way." className="text-center text-4xl md:text-6xl" />
+      <div className="mt-14 grid gap-5 md:grid-cols-2">
+        {CARDS.map((c) => (
+          <article key={c.l1} className="flex flex-col rounded-3xl bg-surface p-3">
+            <Demo src={c.video} poster={c.poster!} alt={c.alt!} className="aspect-video" />
+            <div className="px-4 pb-4 pt-6">
+              <Heading as="h2" line1={c.l1} line2={c.l2} className="text-2xl md:text-3xl" />
+              <p className="mt-3 max-w-md text-[15px] leading-relaxed text-muted">{c.body}</p>
+            </div>
+          </article>
+        ))}
+        <article className="flex flex-col rounded-3xl bg-surface p-3 md:col-span-2 md:flex-row">
+          <div className="px-4 pb-4 pt-6 md:w-1/2 md:p-8">
+            <Heading line1="Claude, Codex, Cursor." line2="Your limits, at a glance." className="text-2xl md:text-3xl" />
+            <p className="mt-3 max-w-md text-[15px] leading-relaxed text-muted">Meters are off until you turn a provider on. Boo never invents a percentage: if a provider does not report a value, the meter says so.</p>
+          </div>
+          <div className="md:w-1/2"><Meters /></div>
+        </article>
+      </div>
+      <article className="mt-5 flex flex-col rounded-3xl bg-surface p-3 md:flex-row-reverse">
+        <div className="px-4 pb-4 pt-6 md:w-1/2 md:p-8">
+          <Heading line1="Mac and iPhone." line2="In sync through iCloud." className="text-2xl md:text-3xl" />
+          <p className="mt-3 max-w-md text-[15px] leading-relaxed text-muted">Boo has no iPhone app. Your Reminders and calendars already sync with your iPhone and Apple Watch through iCloud, and Boo shows them in the notch. Tick a reminder off on your Mac and it is done everywhere.</p>
+        </div>
+        <div className="md:w-1/2"><Sync /></div>
+      </article>
+      <ul className="mt-5 grid gap-5 text-[15px] md:grid-cols-3">
+        {[
+          ["A buddy, not a badge", "A pixel companion reacts to what you are doing, wears holiday outfits, and makes a shareable Buddy Pass card."],
+          ["Works without a notch", "No notch on your Mac? Boo sits in a small pill at the top edge."],
+          ["Reminders and a daily note", "Tick off Apple Reminders from the panel, and keep one note per day."],
+        ].map(([t, b]) => (
+          <li key={t} className="rounded-3xl border border-black/10 p-6"><h3 className="font-medium">{t}</h3><p className="mt-2 leading-relaxed text-muted">{b}</p></li>
+        ))}
+      </ul>
+    </section>
+  );
+}

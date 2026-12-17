@@ -1,13 +1,14 @@
 import { Demo } from "./Demo";
 import { Heading } from "./ui";
 
-type Card = { l1: string; l2: string; body: string; video?: string; poster?: string; alt?: string };
+type Card = { l1: string; l2: string; body: string; video?: string; poster?: string; alt?: string; wide?: boolean };
 
 const CARDS: Card[] = [
   { l1: "One task.", l2: "Your full attention.", body: "Start a focus session straight from a task. Pause by hand, or let Boo pause on lock and sleep.", video: "/videos/focus.mp4", poster: "/images/open.png", alt: "Checking off a task, then starting a 25 minute focus timer from the notch" },
   { l1: "Never miss a meeting.", l2: "Join in one click.", body: "Boo reads Apple Calendar and iCal links. A meeting shows up minutes before it starts, with a Join button.", video: "/videos/meeting.mp4", poster: "/images/meet.png", alt: "A meeting reminder expanding from the notch, then joining the call" },
   { l1: "Look back.", l2: "See your progress.", body: "Tasks finished, focus time and streaks for the week, kept on your Mac.", video: "/videos/insights.mp4", poster: "/images/insights.png", alt: "The weekly insights view with a bar chart of tasks per day" },
   { l1: "Keep Mac awake.", l2: "For as long as you need.", body: "Pick a duration, or keep it awake only while a focus session runs.", video: "/videos/awake.mp4", poster: "/images/awake.png", alt: "Choosing four hours and starting Keep Awake" },
+  { l1: "Your music.", l2: "Right in the notch.", body: "Works with Spotify and Apple Music. Waves in the closed notch, pause with a hover, and a player with lyrics when it opens. Click or drag the progress bar to jump anywhere in the song.", video: "/videos/music.mp4", poster: "/images/music.png", alt: "Hovering the music waves to pause, then opening the player and dragging the progress bar while the lyrics follow along", wide: true },
 ];
 
 const METERS: [string, string, number[]][] = [
@@ -48,7 +49,6 @@ function Sync() {
   );
 }
 
-export function Features() {
 function FocusSync() {
   return (
     <div className="flex h-full min-h-56 flex-col justify-center gap-4 rounded-2xl bg-[#120F17] p-7 text-[14px] text-[#F5F2EE]">
@@ -73,14 +73,15 @@ function FocusSync() {
   );
 }
 
+export function Features() {
   return (
     <section id="features" className="mx-auto max-w-6xl px-5 py-24">
       <Heading line1="Everything you need." line2="Nothing in the way." className="text-center text-4xl md:text-6xl" />
       <div className="mt-14 grid gap-5 md:grid-cols-2">
         {CARDS.map((c) => (
-          <article key={c.l1} className="flex flex-col rounded-3xl bg-surface p-3">
-            <Demo src={c.video} poster={c.poster!} alt={c.alt!} className="aspect-video" />
-            <div className="px-4 pb-4 pt-6">
+          <article key={c.l1} className={`flex flex-col rounded-3xl bg-surface p-3 ${c.wide ? "md:col-span-2 md:flex-row md:items-center" : ""}`}>
+            <Demo src={c.video} poster={c.poster!} alt={c.alt!} className={`aspect-video ${c.wide ? "md:w-3/5" : ""}`} />
+            <div className={`px-4 pb-4 pt-6 ${c.wide ? "md:flex-1 md:p-8" : ""}`}>
               <Heading as="h2" line1={c.l1} line2={c.l2} className="text-2xl md:text-3xl" />
               <p className="mt-3 max-w-md text-[15px] leading-relaxed text-muted">{c.body}</p>
             </div>
@@ -101,7 +102,6 @@ function FocusSync() {
         </div>
         <div className="md:w-1/2"><Sync /></div>
       </article>
-      <ul className="mt-5 grid gap-5 text-[15px] md:grid-cols-3">
       <article className="mt-5 flex flex-col rounded-3xl bg-surface p-3 md:flex-row">
         <div className="px-4 pb-4 pt-6 md:w-1/2 md:p-8">
           <Heading line1="Focus that quiets" line2="your Mac and iPhone." className="text-2xl md:text-3xl" />
@@ -109,6 +109,7 @@ function FocusSync() {
         </div>
         <div className="md:w-1/2"><FocusSync /></div>
       </article>
+      <ul className="mt-5 grid gap-5 text-[15px] md:grid-cols-3">
         {[
           ["A buddy, not a badge", "A pixel companion reacts to what you are doing, wears holiday outfits, and makes a shareable Buddy Pass card."],
           ["Works without a notch", "No notch on your Mac? Boo sits in a small pill at the top edge."],

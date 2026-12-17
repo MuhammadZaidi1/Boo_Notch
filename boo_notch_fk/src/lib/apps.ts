@@ -20,7 +20,7 @@ export const APPS: NotchApp[] = [
   {
     name: "Boo Notch",
     price: "Free, open source (MIT)",
-    inNotch: "focus timer, tasks, daily note, next meeting, AI usage meters, Apple Reminders (synced via iCloud), a pixel companion",
+    inNotch: "focus timer, tasks, daily note, next meeting, music player (Spotify and Apple Music) with lyrics, AI usage meters, Apple Reminders (synced via iCloud), a pixel companion",
     noNotch: "yes, a pill at the top edge",
     needs: "macOS 14+, Apple silicon",
     open: true,

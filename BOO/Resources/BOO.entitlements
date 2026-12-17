@@ -5,5 +5,8 @@
 	<!-- Hardened runtime blocks EventKit (Calendar + Reminders) without this; the TCC prompt never succeeds. -->
 	<key>com.apple.security.personal-information.calendars</key>
 	<true/>
+	<!-- Lets the music player ask Spotify / Music what is playing (hardened runtime blocks Apple Events otherwise). -->
+	<key>com.apple.security.automation.apple-events</key>
+	<true/>
 </dict>
 </plist>

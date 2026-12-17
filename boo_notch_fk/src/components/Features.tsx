@@ -49,6 +49,30 @@ function Sync() {
 }
 
 export function Features() {
+function FocusSync() {
+  return (
+    <div className="flex h-full min-h-56 flex-col justify-center gap-4 rounded-2xl bg-[#120F17] p-7 text-[14px] text-[#F5F2EE]">
+      <div className="flex items-center justify-between font-mono text-[12px] text-[#9E99A8]"><span>FOCUS · 25:00</span><span>sample animation</span></div>
+      <div className="flex items-center justify-between rounded-xl bg-white/[0.06] px-4 py-3">
+        <span>Do Not Disturb</span>
+        <span className="boo-dnd-track relative h-6 w-11 rounded-full" style={{ backgroundColor: "rgba(255,255,255,0.14)" }} aria-hidden>
+          <span className="boo-dnd-knob absolute left-0.5 top-0.5 size-5 rounded-full bg-white" />
+        </span>
+      </div>
+      <div className="relative flex items-center justify-between font-mono text-[12px] text-[#9E99A8]">
+        <span className="rounded-lg bg-white/[0.06] px-3 py-2 text-[#F5F2EE]">Mac</span>
+        <span className="relative mx-3 h-px flex-1 bg-white/15" aria-hidden>
+          <span className="boo-dnd-dot absolute -top-1 size-2 rounded-full bg-[#8CD1B3]" />
+        </span>
+        <span className="rounded-lg bg-white/[0.06] px-3 py-2 text-[#F5F2EE]">iPhone</span>
+      </div>
+      <div className="boo-dnd-toast rounded-xl border border-white/10 px-4 py-3 text-[13px] text-[#9E99A8]">
+        <span className="text-[#F5F2EE]">Message from Mum</span> is held until the session ends.
+      </div>
+    </div>
+  );
+}
+
   return (
     <section id="features" className="mx-auto max-w-6xl px-5 py-24">
       <Heading line1="Everything you need." line2="Nothing in the way." className="text-center text-4xl md:text-6xl" />
@@ -78,6 +102,13 @@ export function Features() {
         <div className="md:w-1/2"><Sync /></div>
       </article>
       <ul className="mt-5 grid gap-5 text-[15px] md:grid-cols-3">
+      <article className="mt-5 flex flex-col rounded-3xl bg-surface p-3 md:flex-row">
+        <div className="px-4 pb-4 pt-6 md:w-1/2 md:p-8">
+          <Heading line1="Focus that quiets" line2="your Mac and iPhone." className="text-2xl md:text-3xl" />
+          <p className="mt-3 max-w-md text-[15px] leading-relaxed text-muted">Start a focus session and Boo turns on Do Not Disturb on your Mac. Turn on Share Across Devices and your iPhone follows. It turns off when the session ends, and it never switches off a Do Not Disturb you set yourself.</p>
+        </div>
+        <div className="md:w-1/2"><FocusSync /></div>
+      </article>
         {[
           ["A buddy, not a badge", "A pixel companion reacts to what you are doing, wears holiday outfits, and makes a shareable Buddy Pass card."],
           ["Works without a notch", "No notch on your Mac? Boo sits in a small pill at the top edge."],

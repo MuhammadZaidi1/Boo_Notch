@@ -72,7 +72,7 @@ struct CollapsedNotchView: View {
     private var pillContent: some View {
         HStack(spacing: 8) {
             if CollapsedContent.showsCompanion(preferences, focusTimer) {
-                CompanionView(size: 18)
+                CompanionView(size: 18, blinks: false)
             }
             if let m = meeting.collapsedPriorityMeeting {
                 Text(m_title(m))

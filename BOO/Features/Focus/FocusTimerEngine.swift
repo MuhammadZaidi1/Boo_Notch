@@ -17,7 +17,8 @@ final class FocusTimerEngine: ObservableObject {
     private let taskService: TaskService
     private let preferences: AppPreferences
 
-    @Published private(set) var state: TimerEngineState = .idle
+    /// The ticker runs only while time is actually passing; idle and paused timers cost no wakeups.
+    @Published private(set) var state: TimerEngineState = .idle { didSet { updateTicker() } }
     @Published private(set) var displaySecondsRemaining: Int = 0
     @Published private(set) var displayElapsed: Int = 0
     @Published private(set) var completedFocusCount: Int = 0
@@ -25,6 +26,7 @@ final class FocusTimerEngine: ObservableObject {
 
     private var currentSession: FocusSessionRecord?
     private var tickTimer: Timer?
+    private var minutesObserver: AnyCancellable?
     var onStateChange: (() -> Void)?
     var onSessionCompleted: (() -> Void)?
 
@@ -32,7 +34,12 @@ final class FocusTimerEngine: ObservableObject {
         self.modelContext = modelContext
         self.taskService = taskService
         self.preferences = preferences
-        startTicker()
+        recalculate()
+        // With no ticker while idle, a changed focus length must reach the idle display directly.
+        minutesObserver = preferences.$focusMinutes.dropFirst().sink { [weak self] m in
+            guard let self, self.currentSession == nil else { return }
+            self.setDisplay(remaining: m * 60, elapsed: 0)
+        }
     }
 
     func restoreIfNeeded() {
@@ -165,12 +172,20 @@ final class FocusTimerEngine: ObservableObject {
         }
     }
 
-    private func startTicker() {
-        tickTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                self?.recalculate()
-            }
+    private func updateTicker() {
+        let running: Bool
+        switch state {
+        case .runningFocus, .timedBreak: running = true
+        case .idle, .pausedManual, .completed: running = false
         }
+        if !running { tickTimer?.invalidate(); tickTimer = nil; return }
+        guard tickTimer == nil else { return }
+        let t = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.recalculate() }
+        }
+        t.tolerance = 0.1 // lets the system coalesce wakeups; the display still updates every second
+        RunLoop.main.add(t, forMode: .common)
+        tickTimer = t
     }
 
     private func flushAccumulated() {

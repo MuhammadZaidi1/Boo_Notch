@@ -16,6 +16,8 @@ final class MenuBarStatusController: NSObject {
 
     /// Static render of the same companion the notch animates, so the two never drift apart.
     func updateIcon(look: CompanionLook) {
+        // Runs on every companion change (mood too); only a new look needs a fresh render.
+        guard look != self.look else { return } // setVisible draws the current look when the item is created
         self.look = look
         statusItem?.button?.image = BOOIcon.image(size: 18, look: look)
     }

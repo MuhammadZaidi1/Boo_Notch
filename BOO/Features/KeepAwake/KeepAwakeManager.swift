@@ -100,6 +100,7 @@ final class KeepAwakeManager: ObservableObject {
                 else if !self.preferences.keepScreenOn, Self.lidIsClosed { Self.sleepDisplay() }
             }
         }
+        timer?.tolerance = 1
     }
 
     /// Re-applies the assertion type when "Keep the screen on" changes mid-session.

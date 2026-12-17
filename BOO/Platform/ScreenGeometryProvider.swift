@@ -90,7 +90,8 @@ final class ScreenGeometryProvider {
         let notch = geo.notchRect
         // Notch Macs: flush with the housing (no side ears, no height gap) so the pill reads as part of the notch.
         // Non-notch Macs keep the synthetic-notch pill unchanged.
-        let width = max(contentWidth, notch.width)
+        // The hardware notch is a floor on notch Macs; the synthetic one on other Macs may be made narrower.
+        let width = max(contentWidth, geo.hasNotch ? notch.width : 100)
         let height = geo.hasNotch ? notch.height : notch.height - 3
         let x = notch.midX - width / 2
         // Flush with the very top of the screen (menu bar / camera row).

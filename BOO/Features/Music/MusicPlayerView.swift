@@ -88,7 +88,8 @@ private struct ProgressRow: View {
     @State private var scrub: Double?
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20)) { ctx in
+        // The bar moves about a pixel a second, so 4 updates a second look continuous; paused songs don't tick at all.
+        TimelineView(.animation(minimumInterval: 0.25, paused: !music.isPlaying)) { ctx in
             let pos = music.position(at: ctx.date)
             let fraction = scrub ?? (duration > 0 ? pos / duration : 0)
             VStack(spacing: 4) {
@@ -136,7 +137,7 @@ private struct LyricsView: View {
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
             }
         case .synced(let lines):
-            TimelineView(.periodic(from: .now, by: 0.4)) { ctx in
+            TimelineView(.animation(minimumInterval: 0.4, paused: !music.isPlaying)) { ctx in
                 let now = music.position(at: ctx.date)
                 let current = lines.lastIndex { $0.time <= now + 0.2 }
                 ScrollViewReader { proxy in
@@ -195,17 +196,65 @@ struct CollapsedMusicView: View {
     }
 }
 
-struct WavesView: View {
+/// Four bars that bounce while music plays. Core Animation runs them on the render server, so a playing song costs
+/// the app no per-frame SwiftUI updates or window layout (a SwiftUI timeline here re-laid-out the whole notch 20×/s).
+struct WavesView: NSViewRepresentable {
     let active: Bool
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !active)) { ctx in
-            let t = ctx.date.timeIntervalSinceReferenceDate
-            HStack(spacing: 2.5) {
-                ForEach(0..<4, id: \.self) { i in
-                    let h = active ? 5 + 11 * abs(sin(t * 4 + Double(i) * 1.3)) : 4
-                    Capsule().fill(Color(red: 0.8, green: 0.66, blue: 0.7)).frame(width: 2.5, height: h)
-                }
-            }
+    func makeNSView(context: Context) -> WavesNSView { WavesNSView() }
+    func updateNSView(_ view: WavesNSView, context: Context) { view.active = active }
+}
+
+final class WavesNSView: NSView {
+    private static let barWidth: CGFloat = 2.5, gap: CGFloat = 2.5, maxHeight: CGFloat = 16, restHeight: CGFloat = 4
+    private let bars: [CALayer] = (0..<4).map { _ in
+        let b = CALayer()
+        b.backgroundColor = NSColor(red: 0.8, green: 0.66, blue: 0.7, alpha: 1).cgColor
+        b.cornerRadius = WavesNSView.barWidth / 2
+        return b
+    }
+    var active = false { didSet { if active != oldValue { applyAnimation() } } }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        bars.forEach { layer?.addSublayer($0) }
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override func layout() {
+        super.layout()
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        let total = 4 * Self.barWidth + 3 * Self.gap
+        for (i, b) in bars.enumerated() {
+            b.bounds = CGRect(x: 0, y: 0, width: Self.barWidth, height: Self.maxHeight)
+            b.position = CGPoint(x: (bounds.width - total) / 2 + CGFloat(i) * (Self.barWidth + Self.gap) + Self.barWidth / 2, y: bounds.midY)
         }
+        CATransaction.commit()
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        applyAnimation()
+    }
+
+    /// Same motion as before: height 5 + 11·|sin(4t + 1.3i)|, one |sin| period every π/4 s, each bar phase-shifted.
+    private func applyAnimation() {
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        let period = Double.pi / 4, steps = 24
+        let values = (0...steps).map { k in (5 + 11 * abs(sin(Double(k) / Double(steps) * .pi))) / Double(Self.maxHeight) }
+        for (i, b) in bars.enumerated() {
+            b.removeAnimation(forKey: "wave")
+            b.transform = CATransform3DMakeScale(1, active ? 5 / Self.maxHeight : Self.restHeight / Self.maxHeight, 1)
+            guard active, window != nil else { continue }
+            let a = CAKeyframeAnimation(keyPath: "transform.scale.y")
+            a.values = values
+            a.duration = period
+            a.calculationMode = .cubic
+            a.repeatCount = .infinity
+            a.timeOffset = (Double(i) * 1.3 / 4).truncatingRemainder(dividingBy: period)
+            a.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30) // smooth, but never pins a ProMotion display at 120 Hz
+            b.add(a, forKey: "wave")
+        }
+        CATransaction.commit()
     }
 }

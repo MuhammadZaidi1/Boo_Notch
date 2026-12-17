@@ -32,6 +32,15 @@ final class AppPreferences: ObservableObject {
     @Published var plainPillWidth: Double {
         didSet { defaults.set(plainPillWidth, forKey: Keys.plainPillWidth) }
     }
+    /// Closed notch with nothing playing: how far it extends past the hardware notch (pt). Can't go under the hardware.
+    @Published var notchPlainExtra: Double {
+        didSet { defaults.set(notchPlainExtra, forKey: Keys.notchPlainExtra) }
+    }
+    /// Closed notch with nothing playing on Macs without a notch (pt).
+    @Published var plainNotchWidth: Double {
+        didSet { defaults.set(plainNotchWidth, forKey: Keys.plainNotchWidth) }
+    }
+    static let defaultNotchPillExtra = 76.0, defaultPlainPillWidth = 240.0, defaultNotchPlainExtra = 0.0, defaultPlainNotchWidth = 240.0
     @Published var reduceMotion: Bool {
         didSet { defaults.set(reduceMotion, forKey: Keys.reduceMotion) }
     }
@@ -155,6 +164,8 @@ final class AppPreferences: ObservableObject {
         static let reduceMotion = "boo.reduceMotion"
         static let notchPillExtra = "boo.notchPillExtra"
         static let plainPillWidth = "boo.plainPillWidth"
+        static let notchPlainExtra = "boo.notchPlainExtra"
+        static let plainNotchWidth = "boo.plainNotchWidth"
         static let soundEffects = "boo.soundEffects"
         static let taskDoneSound = "boo.taskDoneSound"
         static let timerDoneSound = "boo.timerDoneSound"
@@ -198,8 +209,10 @@ final class AppPreferences: ObservableObject {
         followActiveDisplay = d.object(forKey: Keys.followActiveDisplay) as? Bool ?? false
         showDockIcon = d.object(forKey: Keys.showDockIcon) as? Bool ?? true
         reduceMotion = d.object(forKey: Keys.reduceMotion) as? Bool ?? false
-        notchPillExtra = d.object(forKey: Keys.notchPillExtra) as? Double ?? 76
-        plainPillWidth = d.object(forKey: Keys.plainPillWidth) as? Double ?? 200
+        notchPillExtra = d.object(forKey: Keys.notchPillExtra) as? Double ?? Self.defaultNotchPillExtra
+        plainPillWidth = d.object(forKey: Keys.plainPillWidth) as? Double ?? Self.defaultPlainPillWidth
+        notchPlainExtra = d.object(forKey: Keys.notchPlainExtra) as? Double ?? Self.defaultNotchPlainExtra
+        plainNotchWidth = d.object(forKey: Keys.plainNotchWidth) as? Double ?? Self.defaultPlainNotchWidth
         soundEffects = d.object(forKey: Keys.soundEffects) as? Bool ?? true
         taskDoneSound = d.string(forKey: Keys.taskDoneSound) ?? "Pop"
         timerDoneSound = d.string(forKey: Keys.timerDoneSound) ?? "Glass"

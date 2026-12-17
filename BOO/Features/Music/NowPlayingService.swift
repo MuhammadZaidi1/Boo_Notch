@@ -70,22 +70,41 @@ final class NowPlayingService: ObservableObject {
     private var holdSeekUntil = Date.distantPast
     private var commandsInFlight = 0
 
+    private var playerObservers: [NSObjectProtocol] = []
+
     private func start() {
         guard timer == nil else { return }
-        poll()
-        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in Task { @MainActor in self?.poll() } }
+        poll(force: true)
+        // Both players announce play, pause and track changes; those drive updates, so the poll below is only a
+        // fallback for what they don't announce (a seek made in the player itself). Position is extrapolated locally.
+        let center = DistributedNotificationCenter.default()
+        playerObservers = ["com.spotify.client.PlaybackStateChanged", "com.apple.Music.playerInfo"].map {
+            center.addObserver(forName: Notification.Name($0), object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.poll(force: true) }
+            }
+        }
+        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.poll() } }
+        t.tolerance = 0.3
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
     }
 
     private func stop() {
         timer?.invalidate(); timer = nil
+        playerObservers.forEach(DistributedNotificationCenter.default().removeObserver)
+        playerObservers = []
         detailTask?.cancel()
         track = nil; isPlaying = false; artwork = nil; showInCollapsed = false; lyrics = .hidden
     }
 
     private func poll(force: Bool = false) {
         guard !polling, commandsInFlight == 0 else { return }
-        // Nothing playing and nothing on screen: look every 3rd second instead of every second.
-        if !force, !isPlaying, !showInCollapsed { idleTicks += 1; if idleTicks % 3 != 0 { return } }
+        // The 1 s tick only matters while the paused pill is counting down to hiding. Otherwise the player
+        // notifications carry changes: check every 5th second while playing, every 10th when nothing is.
+        if !force, !showInCollapsed || isPlaying {
+            idleTicks += 1
+            if idleTicks % (isPlaying ? 5 : 10) != 0 { return }
+        }
         polling = true
         Task {
             let found = await Task.detached { Self.query() }.value

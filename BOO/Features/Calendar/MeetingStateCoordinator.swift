@@ -21,6 +21,7 @@ final class MeetingStateCoordinator: ObservableObject {
 
     @Published private(set) var uiState: MeetingUIState = .none
     private var activeJoinedKey: String?
+    private var startingStale = false
 
     init(
         calendarSync: CalendarSyncService,
@@ -37,9 +38,12 @@ final class MeetingStateCoordinator: ObservableObject {
     }
 
     func start() {
-        timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.tick() }
+        let t = Timer(timeInterval: 10, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
         }
+        t.tolerance = 2
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
         // Re-evaluate the moment the calendar changes, so a removed or moved event never lingers in the notch.
         calendarSync.$events.receive(on: RunLoop.main).sink { [weak self] _ in self?.tick() }.store(in: &cancellables)
         tick()
@@ -47,31 +51,38 @@ final class MeetingStateCoordinator: ObservableObject {
 
     func tick() {
         guard preferences.isOn(.calendar) else {
-            if case .none = uiState {} else { uiState = .none }
+            publish(.none)
             return
         }
         if let key = activeJoinedKey {
             if let event = calendarSync.events.first(where: { $0.dedupeKey == key }), event.endAt > Date() {
-                uiState = .onCall(event)
+                publish(.onCall(event))
                 return
             }
             endMeeting() // the meeting ended or was deleted
             return
         }
         guard let next = calendarSync.nextEvent else {
-            uiState = .none
+            publish(.none)
             return
         }
         let lead = TimeInterval(preferences.meetingLeadMinutes * 60)
         let untilStart = next.startAt.timeIntervalSinceNow
         if untilStart <= 0 && next.endAt > Date() {
-            uiState = .starting(next)
+            // Pause and switch mood once, as the meeting starts, not again on every tick.
+            guard publish(.starting(next)) else {
+                // "NOW" leaves the closed notch 10 minutes in; the state itself doesn't change then, so say so once.
+                let stale = Date().timeIntervalSince(next.startAt) >= 600
+                if stale != startingStale { startingStale = stale; objectWillChange.send() }
+                return
+            }
+            startingStale = false
             focusTimer.handleMeetingPause()
             companionStore.enterMeeting()
         } else if untilStart > 0 && untilStart <= lead {
-            uiState = .upcoming(next, minutes: max(1, Int(untilStart / 60)))
+            publish(.upcoming(next, minutes: max(1, Int(untilStart / 60))))
         } else {
-            uiState = .upcoming(next, minutes: Int(untilStart / 60))
+            publish(.upcoming(next, minutes: Int(untilStart / 60)))
             // Outside lead window still show next meeting in expanded card; collapsed only prioritizes in lead
         }
     }
@@ -106,6 +117,13 @@ final class MeetingStateCoordinator: ObservableObject {
         companionStore.endMeetingStretch()
         uiState = .none
         tick()
+    }
+
+    /// Publishes only a real change: an unchanged state every 10 s would redraw and re-fit the closed notch.
+    @discardableResult private func publish(_ new: MeetingUIState) -> Bool {
+        guard uiState != new else { return false }
+        uiState = new
+        return true
     }
 
     var collapsedPriorityMeeting: CalendarEventDTO? {

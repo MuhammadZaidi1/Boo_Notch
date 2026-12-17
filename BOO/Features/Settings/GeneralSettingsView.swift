@@ -47,15 +47,17 @@ struct GeneralSettingsView: View {
                         Label { Text(t.title) } icon: { Image(systemName: "circle.fill").foregroundStyle(t.color) }.tag(t.rawValue)
                     }
                 }
-                LabeledContent("Music pill width (notch Macs)") {
-                    Slider(value: $preferences.notchPillExtra, in: 20...160, step: 4)
-                        .frame(width: 180)
-                }
-                LabeledContent("Music pill width (no notch)") {
-                    Slider(value: $preferences.plainPillWidth, in: 140...320, step: 4)
-                        .frame(width: 180)
-                }
-                Button("Reset pill width") { preferences.notchPillExtra = 76; preferences.plainPillWidth = 200 }
+                Text("Notch width").font(.subheadline.weight(.semibold))
+                WidthRow(title: "Music pill · Macs with a notch", value: $preferences.notchPillExtra, range: 20...200,
+                         defaultValue: AppPreferences.defaultNotchPillExtra, prefix: "notch +")
+                WidthRow(title: "Closed notch · Macs with a notch", value: $preferences.notchPlainExtra, range: 0...160,
+                         defaultValue: AppPreferences.defaultNotchPlainExtra, prefix: "notch +")
+                WidthRow(title: "Music pill · Macs without a notch", value: $preferences.plainPillWidth, range: 120...420,
+                         defaultValue: AppPreferences.defaultPlainPillWidth, prefix: "")
+                WidthRow(title: "Closed notch · Macs without a notch", value: $preferences.plainNotchWidth, range: 120...420,
+                         defaultValue: AppPreferences.defaultPlainNotchWidth, prefix: "")
+                Text("On a notch Mac the closed notch can't be narrower than the hardware notch, so those two widths only grow.")
+                    .font(.caption).foregroundStyle(.secondary)
                 Toggle("Reduce motion", isOn: $preferences.reduceMotion)
                 Toggle("Sound effects", isOn: $preferences.soundEffects)
                 if preferences.soundEffects {
@@ -93,6 +95,27 @@ private struct SoundPickerRow: View {
             Button { BOOSound.play(selection, volume: volume) } label: { Image(systemName: "play.fill") }
                 .buttonStyle(.borderless)
                 .help("Preview")
+        }
+    }
+}
+
+
+/// One width slider with its current value and a small reset-to-default button.
+private struct WidthRow: View {
+    let title: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let defaultValue: Double
+    let prefix: String
+
+    var body: some View {
+        LabeledContent(title) {
+            HStack(spacing: 8) {
+                Slider(value: $value, in: range, step: 2).frame(width: 150)
+                Text("\(prefix)\(Int(value)) pt").font(.caption.monospacedDigit()).foregroundStyle(.secondary).frame(width: 74, alignment: .trailing)
+                Button { value = defaultValue } label: { Image(systemName: "arrow.counterclockwise") }
+                    .buttonStyle(.borderless).help("Reset to default").disabled(value == defaultValue)
+            }
         }
     }
 }

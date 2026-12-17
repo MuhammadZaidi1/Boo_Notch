@@ -39,6 +39,7 @@ final class CompanionStore: ObservableObject {
     }
 
     func setMood(_ mood: CompanionMood) {
+        guard profile?.mood != mood else { return } // no save or redraw for a mood it already has
         profile?.mood = mood
         save()
         objectWillChange.send()

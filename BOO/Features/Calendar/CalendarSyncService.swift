@@ -30,9 +30,14 @@ final class CalendarSyncService: ObservableObject {
         self.reminders = RemindersProvider()
         feedSlots = ics.configuredSlots
         // Keep the calendar live without a manual refresh.
-        refreshTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+        // Apple Calendar changes arrive as EKEventStoreChanged below; this poll only picks up subscribed ICS feeds,
+        // which their hosts refresh far less often than every few minutes, so polling faster only costs network wakeups.
+        let t = Timer(timeInterval: 300, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.refreshIfAuthorized() }
         }
+        t.tolerance = 60
+        RunLoop.main.add(t, forMode: .common)
+        refreshTimer = t
         // Changes made on another device (iPhone, Google, iCloud) land in the store as this notification.
         let nc = NotificationCenter.default
         let wake: [(NotificationCenter, Notification.Name)] = [
@@ -78,9 +83,10 @@ final class CalendarSyncService: ObservableObject {
         feedCounts = counts
         feedSlots = ics.configuredSlots
 
-        events = Self.deduplicate(all)
+        let fresh = Self.deduplicate(all)
             .filter { preferences.enabledCalendarIDs.isEmpty || preferences.enabledCalendarIDs.contains($0.calendarID) }
             .sorted { $0.startAt < $1.startAt }
+        if fresh != events { events = fresh } // unchanged events must not re-run every subscriber
         lastRefresh = Date()
         let upcoming = events.filter { $0.endAt > Date() }.count
         statusMessage = upcoming == 0 ? "No upcoming events" : "\(upcoming) upcoming"

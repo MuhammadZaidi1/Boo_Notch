@@ -20,6 +20,7 @@ final class UsageAggregator: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 120, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.refreshAll() }
         }
+        timer?.tolerance = 30
         activeObserver = NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
                 guard let self, Date().timeIntervalSince(self.lastRefresh) > 20 else { return }

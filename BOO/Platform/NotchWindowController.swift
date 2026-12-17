@@ -63,7 +63,9 @@ final class NotchWindowController: NSObject {
     private func collapsedRect() -> NSRect {
         let spec = collapsedSpec()
         let geo = screenGeometry.primaryGeometry(followActive: preferences.followActiveDisplay)
-        let pill: CGFloat = spec.music ? (geo.hasNotch ? geo.notchWidth + preferences.notchPillExtra : preferences.plainPillWidth) : (spec.capsuleWidth > 0 ? 0 : 180)
+        let pill: CGFloat
+        if spec.music { pill = geo.hasNotch ? geo.notchWidth + preferences.notchPillExtra : preferences.plainPillWidth }
+        else { pill = geo.hasNotch ? geo.notchWidth + preferences.notchPlainExtra : preferences.plainNotchWidth } // a capsule, if any, is added to the right below
         var frame = screenGeometry.collapsedFrame(followActive: preferences.followActiveDisplay, contentWidth: pill)
         let capsule = max(0, spec.capsuleWidth)
         if state.capsuleWidth != capsule { state.capsuleWidth = capsule }
@@ -73,12 +75,14 @@ final class NotchWindowController: NSObject {
     }
 
     private func openForFileDrag() {
-        guard !isExpanded, !isAnimating, preferences.isOn(.files), panel != nil,
-              NSPasteboard(name: .drag).canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) else { return }
+        guard !isExpanded, !isAnimating, preferences.isOn(.files), panel != nil else { return }
+        // This runs for every drag event in every app (window moves, text selection): cheap geometry first, and the
+        // pasteboard (a round trip to the pasteboard server) only once the pointer is actually near the notch.
         let p = NSEvent.mouseLocation
         let c = collapsedFrameCache ?? collapsedRect()
-        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(p) }), p.y > screen.frame.maxY - 90,
-              abs(p.x - c.midX) < c.width / 2 + 70 else { return }
+        guard abs(p.x - c.midX) < c.width / 2 + 70,
+              let screen = NSScreen.screens.first(where: { $0.frame.contains(p) }), p.y > screen.frame.maxY - 90,
+              NSPasteboard(name: .drag).canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) else { return }
         UserDefaults.standard.set("files", forKey: "boo.notchTab")
         showExpanded(fromHover: true)
     }
@@ -123,11 +127,11 @@ final class NotchWindowController: NSObject {
         // macOS opens Mission Control when a drag touches the top screen edge, which is where the pill sits. Open the
         // Files tab while the drag is still a little below the edge, so the drop lands in the card instead.
         dragMonitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDragged) { [weak self] _ in
-            Task { @MainActor in self?.openForFileDrag() }
+            MainActor.assumeIsolated { self?.openForFileDrag() } // global monitors call back on the main thread
         }
         // Width sliders in Settings take effect live.
-        widthObserver = preferences.$notchPillExtra.combineLatest(preferences.$plainPillWidth).dropFirst()
-            .sink { [weak self] _ in DispatchQueue.main.async { self?.refreshCollapsedLayout() } }
+        widthObserver = preferences.objectWillChange
+            .sink { [weak self] _ in DispatchQueue.main.async { self?.refreshCollapsedLayout() } } // no-op unless the frame changed
     }
 
     func attach(rootView: AnyView) {
@@ -339,6 +343,8 @@ final class NotchWindowController: NSObject {
         a.toValue = path
         a.duration = duration
         a.timingFunction = curve
+        // Ask for the display's full rate (120 Hz on ProMotion) for these few hundred ms; idle it drops back down.
+        a.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
         maskLayer.add(a, forKey: "reveal")
         CATransaction.commit()
     }
@@ -380,9 +386,10 @@ final class NotchWindowController: NSObject {
         animationToken += 1
         let token = animationToken
         // Content fades out first, then the black shape shrinks back into the notch.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) { [weak self] in
+        // The shrink starts while the content is still fading, so the close reads as one motion with no dead beat.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
             guard let self, self.animationToken == token, !self.isExpanded else { return } // a newer expand/collapse took over
-            self.reveal(to: self.collapsedPath(c, u), duration: 0.22, curve: CAMediaTimingFunction(controlPoints: 0.4, 0.0, 0.2, 1.0), completion: finish)
+            self.reveal(to: self.collapsedPath(c, u), duration: 0.26, curve: CAMediaTimingFunction(controlPoints: 0.32, 0.0, 0.16, 1.0), completion: finish)
         }
     }
 
@@ -416,7 +423,7 @@ final class NotchWindowController: NSObject {
         DispatchQueue.main.async { [weak self] in
             guard let self, self.animationToken == token, self.isExpanded else { return } // collapsed again in the meantime
             self.state.expanded = true // starts the content fade
-            self.reveal(to: self.expandedPath(e, u), duration: reduce ? 0 : 0.24, curve: CAMediaTimingFunction(controlPoints: 0.16, 1.0, 0.3, 1.0)) { [weak self] in
+            self.reveal(to: self.expandedPath(e, u), duration: reduce ? 0 : 0.3, curve: CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.24, 1.0)) { [weak self] in
                 guard let self else { return }
                 // Drop the transparent strip above the card so the menu bar underneath stays clickable.
                 if self.isExpanded, panel.frame != e { panel.setFrame(e, display: true) }

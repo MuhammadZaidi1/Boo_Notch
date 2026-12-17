@@ -215,12 +215,14 @@ private struct Crown: Shape {
 struct CompanionView: View {
     @EnvironmentObject var companionStore: CompanionStore
     var size: CGFloat = 32
+    /// Off in the closed notch: it sits on screen all day, and a blink there kept the renderer waking every few seconds.
+    var blinks = true
 
     private var look: CompanionLook { CompanionLook(rawValue: companionStore.profile?.appearanceID ?? "") ?? .boo }
 
     var body: some View {
         ZStack {
-            CompanionFace(look: look, size: size, mouthColor: mouthColor, outfit: companionStore.profile?.outfit ?? .none)
+            CompanionFace(look: look, size: size, mouthColor: mouthColor, outfit: companionStore.profile?.outfit ?? .none, blinks: blinks)
                 .saturation(restful ? 0.65 : 1)
         }
         .help(moodHelp)

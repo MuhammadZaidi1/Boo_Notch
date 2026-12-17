@@ -193,4 +193,4 @@ Issues and pull requests are welcome. For larger changes, open an issue first so
 
 ## License
 
-Boo Notch is open source. A `LICENSE` file has not been added to the repository yet.
+Boo Notch is released under the [MIT License](LICENSE). Copyright (c) 2026 M Abdullah.

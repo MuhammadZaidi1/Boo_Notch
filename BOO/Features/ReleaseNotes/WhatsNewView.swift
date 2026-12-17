@@ -4,18 +4,15 @@ struct WhatsNewView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("What's New").font(.largeTitle.bold())
-            Text("BOO 1.0.0").font(.title2.bold())
-            Text(Date.now, format: .dateTime.month().day().year())
-                .foregroundStyle(.secondary)
+            Text("BOO 1.0.1").font(.title2.bold())
+            Text("December 2026").foregroundStyle(.secondary)
 
-            change("new", "Native notch companion with collapsed pill and expanded workspace")
-            change("new", "Pixel companion, Buddy Pass, and colored Plan/Focus/Notepad/Calendar cards")
-            change("new", "Focus timer with calm pause / timed breaks and lock-sleep handling")
-            change("new", "Apple EventKit and ICS subscription links (Google, Outlook, Apple)")
-            change("new", "Codex / Claude / Cursor usage meter framework with honest unavailable states")
-            change("new", "Keep Awake with documented lid-closed limitations")
-            change("better", "Settings open as a full native window with sidebar sections")
-            change("fixed", "Timer uses timestamps — UI refresh does not define elapsed time")
+            change("new", "Music player in the notch for Spotify and Apple Music, with lyrics and a seekable progress bar")
+            change("new", "On notch MacBooks, a timer capsule sits beside the notch")
+            change("new", "Focus turns on Do Not Disturb on your Mac and iPhone")
+            change("better", "Provider accounts rebuilt: press Connect once and Boo does the rest")
+            change("better", "The notch remembers the tab you left open")
+            change("fixed", "The closed notch sits flush with the housing on notch MacBooks")
         }
     }
 

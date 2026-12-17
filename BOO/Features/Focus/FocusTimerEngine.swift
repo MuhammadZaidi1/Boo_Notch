@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import Combine
+import AppKit
 
 enum TimerEngineState: Equatable {
     case idle
@@ -41,6 +42,13 @@ final class FocusTimerEngine: ObservableObject {
         )
         descriptor.fetchLimit = 1
         guard let session = try? modelContext.fetch(descriptor).first else { return }
+        // A session that never accumulated any time, or is over half a day old, is a leftover, not a timer to resume.
+        if Date().timeIntervalSince(session.startedAt) > 12 * 3600 || (session.status == .paused && session.accumulatedBeforePause == 0) {
+            session.status = .interrupted
+            session.endedAt = Date()
+            try? modelContext.save()
+            return
+        }
         currentSession = session
         activeTaskID = session.taskID
         recalculate()
@@ -59,8 +67,12 @@ final class FocusTimerEngine: ObservableObject {
 
     /// Start a Pomodoro session. Task is optional — timer and tasks are independent.
     func startFocus(for task: TaskItem? = nil) {
-        if case .runningFocus = state {
-            pause(reason: .manual)
+        // Close whatever was running or paused so a stale session never lingers behind the new one.
+        if let old = currentSession {
+            flushAccumulated()
+            old.status = .interrupted
+            old.endedAt = Date()
+            currentSession = nil
         }
         if let task {
             taskService.setActiveFocus(task)
@@ -106,7 +118,8 @@ final class FocusTimerEngine: ObservableObject {
         session.endedAt = Date()
         currentSession = nil
         state = .idle
-        displaySecondsRemaining = 0
+        displaySecondsRemaining = preferences.focusMinutes * 60
+        displayElapsed = 0
         try? modelContext.save()
         onStateChange?()
     }
@@ -206,13 +219,12 @@ final class FocusTimerEngine: ObservableObject {
         session.actualFocusSeconds = session.accumulatedBeforePause
         completedFocusCount += 1
         currentSession = nil
-        state = .completed
+        state = .idle // never leave a finished timer in a paused-looking state with no session behind it
+        playCompletionSound(preferences.timerDoneSound)
         onSessionCompleted?()
         if preferences.autoStartBreak {
             let long = completedFocusCount % preferences.longBreakAfter == 0
             startBreak(long: long)
-        } else {
-            state = .pausedManual
         }
         try? modelContext.save()
         onStateChange?()
@@ -223,13 +235,22 @@ final class FocusTimerEngine: ObservableObject {
         session.status = .completed
         session.endedAt = Date()
         currentSession = nil
-        state = .pausedManual
-        if preferences.autoStartNextFocus, let task = taskService.activeTask {
-            startFocus(for: task)
+        state = .idle
+        displaySecondsRemaining = preferences.focusMinutes * 60
+        displayElapsed = 0
+        playCompletionSound(preferences.breakDoneSound)
+        if preferences.autoStartNextFocus {
+            startFocus(for: taskService.activeTask)
         } else {
             onStateChange?()
         }
         try? modelContext.save()
+    }
+
+    /// Called from the one place a session ends (currentSession is cleared first), so it fires once per completion.
+    private func playCompletionSound(_ name: String) {
+        guard preferences.soundEffects else { return }
+        BOOSound.play(name, volume: 1)
     }
 
     func formattedRemaining() -> String {

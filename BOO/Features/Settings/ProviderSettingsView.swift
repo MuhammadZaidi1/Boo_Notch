@@ -1,71 +1,51 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct ProviderSettingsView: View {
     @EnvironmentObject var usage: UsageAggregator
     @EnvironmentObject var preferences: AppPreferences
-    @State private var claudeKey = ""
-    @State private var showImporter = false
+    @State private var claudeError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Provider Accounts").font(.largeTitle.bold())
-            Text("Meters never invent percentages. Subscription quota, API spend, token counts, and local estimates are distinct.")
-                .foregroundStyle(.secondary)
+            Text("Turn a provider on to show its usage meters when you right-click the BOO menu bar icon. BOO uses no API keys and stores no credentials; it never shows a number the provider didn’t report.")
+                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
 
-            providerCard(.codex) {
-                Toggle("Show in notch", isOn: $preferences.showCodexMeter)
-                Text(usage.snapshots[.codex]?.statusMessage ?? "Not refreshed")
-                    .font(.caption)
-                Button("Enable experimental Codex flag") {
-                    try? usage.codex.setExperimentalEnabled(true)
-                    Task { await usage.refreshAll() }
+            providerCard(.claude, isOn: $preferences.showClaudeMeter) {
+                if usage.claude.isHookInstalled() {
+                    Button("Turn off Claude usage") {
+                        Task { try? await usage.claude.disconnect(); await usage.refreshAll() }
+                    }
+                } else {
+                    Button("Turn on Claude usage") {
+                        do { try usage.claude.installHook(); claudeError = nil } catch { claudeError = error.localizedDescription }
+                        Task { await usage.refreshAll() }
+                    }
+                    Text("Adds a status-line script to ~/.claude/settings.json (a backup is kept). Claude Code then shares your 5-hour and weekly subscription limits with BOO after each reply. Requires a Pro/Max plan.")
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
+                if let claudeError { Text(claudeError).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
             }
 
-            providerCard(.claude) {
-                Toggle("Show in notch", isOn: $preferences.showClaudeMeter)
-                SecureField("Org Admin API key (optional)", text: $claudeKey)
-                Button("Save key") {
-                    try? usage.claude.setAdminAPIKey(claudeKey)
-                    Task { await usage.refreshAll() }
-                }
-                Button("Disconnect") {
-                    Task { try? await usage.claude.disconnect(); await usage.refreshAll() }
-                }
+            providerCard(.cursor, isOn: $preferences.showCursorMeter) {
+                Button("Open Cursor dashboard") { usage.cursor.openOfficialUsagePage() }
             }
 
-            providerCard(.cursor) {
-                Toggle("Show in notch", isOn: $preferences.showCursorMeter)
-                Button("Import usage CSV") { showImporter = true }
-                Button("Open Cursor usage page") { usage.cursor.openOfficialUsagePage() }
-                Button("Disconnect") {
-                    Task { try? await usage.cursor.disconnect(); await usage.refreshAll() }
-                }
-                Text(usage.snapshots[.cursor]?.statusMessage ?? "")
-                    .font(.caption)
+            providerCard(.codex, isOn: $preferences.showCodexMeter) {
+                Text("Reads the limits Codex records locally in ~/.codex/sessions, so values update whenever you use Codex.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
 
-            Picker("Collapsed emphasis", selection: $preferences.primaryUsageProvider) {
-                Text("Codex").tag("codex")
-                Text("Claude").tag("claude")
-                Text("Cursor").tag("cursor")
-            }
-            Button("Refresh all") { Task { await usage.refreshAll() } }
+            Button("Refresh now") { Task { await usage.refreshAll() } }
         }
-        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
-            if case .success(let url) = result {
-                let accessed = url.startAccessingSecurityScopedResource()
-                defer { if accessed { url.stopAccessingSecurityScopedResource() } }
-                try? usage.cursor.importCSV(url: url)
-                Task { await usage.refreshAll() }
-            }
-        }
+        .task { await usage.refreshAll() }
     }
 
-    private func providerCard<Content: View>(_ id: UsageProviderID, @ViewBuilder content: () -> Content) -> some View {
+    private func providerCard<Content: View>(_ id: UsageProviderID, isOn: Binding<Bool>, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(id.displayName).font(.title3.bold())
+            Toggle("Show \(id.displayName) usage in the menu bar", isOn: isOn)
+                .onChange(of: isOn.wrappedValue) { _, _ in Task { await usage.refreshAll() } }
+            if let snap = usage.snapshots[id] { UsageSectionView(snap: snap) }
             content()
         }
         .padding()

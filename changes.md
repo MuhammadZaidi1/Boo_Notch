@@ -1,0 +1,63 @@
+# Changes
+
+Everything changed in this round of work, and what was deliberately left alone.
+Commits are on `main` (`origin/main`). No Claude attribution is in any commit.
+
+## 1. Pill color themes
+- `BOO/App/Theme.swift`: new `PillTheme` enum (Midnight, Graphite, Lavender, Ocean, Forest, Rose, Amber). `NotchBlobBackground` reads the choice from `UserDefaults` key `boo.pillTheme` and is now fully opaque (was 0.94 opacity).
+- `BOO/Features/Notch/CollapsedNotchView.swift`: the capsule beside the notch uses the theme color.
+- `BOO/Features/Settings/GeneralSettingsView.swift`: "Pill color" picker.
+- Default is Midnight = solid black, so the pill blends with the hardware notch (the video showed a grey seam).
+- Not changed: the expanded panel color (`BOOTheme.panelBackground`) and every card color.
+
+## 2. Collapse behind the notch when music stops
+- `NowPlayingService.swift`: the pill stays 5 s after a pause (was 60 s).
+- `NotchWindowController.refreshCollapsedLayout()`: pill width changes now animate (0.28 s) instead of snapping; honors Reduce motion.
+- Not changed: the notch-less Mac layout beyond the width below; the capsule logic.
+
+## 3. Narrower music pill
+- Pill is notch width + 60 pt (was + 120). Macs without a notch: 200 pt (was 240).
+- `MusicPlayerView.swift`: side padding 14 → 8, waves/play button frame 30 → 22 wide.
+- Interpreted from the video frames (art overlapped the menu-bar "Help" item). I could not hear the video's audio.
+
+## 5. Features page (everything on/off)
+- New `BOO/Features/Settings/Feature.swift`: `Feature` enum, `AppPreferences` helpers (`isOn`, `setFeature`, `applyPreset`) and `FeaturesSettingsView`.
+- `AppPreferences.swift`: new persisted `disabledFeatures` (key `boo.disabledFeatures`); empty = everything on, so existing installs are unchanged.
+- Settings → **Features** page with toggles for Tasks, Focus timer, Reminders, Notepad, Calendar & meetings, Companion, Buddy Pass, Insights, Usage meters, Keep Awake, Files & AirDrop, Global shortcut, plus Music, Sound effects and the menu-bar icon (these three keep their existing settings). Presets: Minimal / Balanced / Everything.
+- Effects when off: cards/tabs/buttons are hidden and the card grid reflows (`ExpandedNotchView.swift`); Focus hides its closed-notch timer; Companion hides in header and notch; Calendar stops syncing and meeting alerts; Usage meters stop refreshing (no keychain reads); Hotkey ignores the shortcut.
+- Not changed: Reminders permission handling, card contents, lyrics player.
+- Not done: turning Keep Awake off does not end an already-active keep-awake session; it only hides the tab.
+
+## 6. Files tab (drop shelf + AirDrop)
+- New `BOO/Features/Files/FileShelfService.swift` and `FilesView.swift`; registered in `BOO.xcodeproj/project.pbxproj` by hand (XcodeGen is not installed).
+- New Files tab in the expanded notch (header button): an AirDrop zone (drop = open the system AirDrop picker; "Send shelf" for held files) and a "Drop files here" shelf (files stay where they are, drag them back out, per-file remove, Clear).
+- Dragging a file onto the closed notch opens the Files tab (`NotchRootView.swift`).
+- Not verified by eye: the AirDrop picker. AirDrop needs a Mac with AirDrop available.
+
+## 8. Lower CPU
+Measured on a Debug build, idle, same method before and after: about 6–8% → about 1%.
+- `CompanionView.swift`: the blink redraws only for its 3 frames every 3.8 s (was 30 fps constantly).
+- `Theme.swift`: the grain texture is a cached 128 px tile (was thousands of random fills redrawn on each render and each resize frame).
+- `CompanionStore.swift`: removed an unused 0.6 s timer that published `animationFrame` and re-rendered every observer.
+- `FocusTimerEngine.swift`: the 0.5 s ticker publishes only values that changed.
+- `CalendarSyncService.swift`: poll every 30 s (was 5 s); calendar-change notifications still refresh at once.
+- `NowPlayingService.swift`: idle poll every 3rd second.
+- `NotchWindowController.swift`: pointer-watch loop 40 ms → 100 ms (only runs while the notch is open).
+- Not changed: usage refresh interval (120 s), keep-awake timer, the music tab timelines.
+
+## 9. Notch animation smoothness (this round)
+Root causes found and fixed in `NotchWindowController.swift` / `CollapsedNotchView.swift`:
+1. **Layout jumped ahead of the window.** The pill was laid out with a published fixed width that changed instantly while the window frame animated, so content snapped. The pill now takes the width the window gives it (`frame(maxWidth: .infinity)`), so layout matches the window every frame. `NotchState.pillWidth` is removed.
+2. **Expand hitch.** The expanded card mounted in the same turn the animation started, costing frames mid-animation. `layoutSubtreeIfNeeded()` now builds it before the frame animation starts.
+3. **Overlapping animations.** A superseded animation's completion handler could clear `isAnimating` and unmount content while a newer animation ran. Each animation has a token; only the newest completion acts.
+4. **Dropped refreshes.** A layout refresh that arrived during an animation was discarded, leaving the pill stale until the next change. It is now remembered and applied when the animation ends.
+5. **Polled side effects.** The pointer poll recomputed geometry and text metrics (and published state) every tick. It now uses the cached collapsed frame.
+6. The grain redraw during resize (see section 8) was also a per-frame cost.
+- Not changed: the design, curves, durations (0.30 s expand/collapse, 0.28 s width change), hover delay and fade timings.
+- Verified: build, 21 unit tests, and a screen recording of expand then collapse on this notch Mac (no layout jumps visible in the frames). Not verified: a measured 60 FPS figure, other notch sizes, or a Mac without a notch; neither was available here.
+
+## Tests
+- New: `testFeatureTogglesAndPresets` in `UsageAndCalendarTests.swift`. All 21 unit tests pass.
+
+## Not touched
+- `dist/` (BOO.app and DMG are not rebuilt), the website, the promo and video projects, the Reminders "Allow access" state.

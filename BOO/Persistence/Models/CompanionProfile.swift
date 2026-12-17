@@ -19,6 +19,9 @@ enum HolidayOutfit: String, Codable, CaseIterable {
     case winter
     case newYear
     case eid
+    case crown
+    case shades
+    case bow
 }
 
 @Model

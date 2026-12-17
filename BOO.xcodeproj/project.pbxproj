@@ -121,7 +121,7 @@
 		6F89CD0CD2D7BD454C936462 /* AppleCalendarProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleCalendarProvider.swift; sourceTree = "<group>"; };
 		720F6373A8A6F8A38A22850C /* ICalendarFeedProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICalendarFeedProvider.swift; sourceTree = "<group>"; };
 		783005AEF0E7555729174DC0 /* KeepAwakeManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeepAwakeManager.swift; sourceTree = "<group>"; };
-		834F0982F5AC0F7FCD8DC9B6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Assets.xcassets; path = BOO/Resources/Assets.xcassets; sourceTree = SOURCE_ROOT; };
+		834F0982F5AC0F7FCD8DC9B6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = BOO/Resources/Assets.xcassets; sourceTree = SOURCE_ROOT; };
 		8392CEB3C643D01788AC01BD /* WhatsNewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewView.swift; sourceTree = "<group>"; };
 		877EA1DEF5AD608A982F01BA /* NotchState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchState.swift; sourceTree = "<group>"; };
 		89AC8AFC4D81E87F56CDA7EE /* FocusTimerEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusTimerEngineTests.swift; sourceTree = "<group>"; };

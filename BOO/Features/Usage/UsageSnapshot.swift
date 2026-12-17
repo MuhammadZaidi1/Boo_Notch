@@ -1,4 +1,6 @@
 import Foundation
+import AppKit
+import os
 
 enum UsageProviderID: String, CaseIterable, Identifiable {
     case codex
@@ -91,5 +93,139 @@ extension UsageWindow {
         if m % 1440 == 0 { return "\(m / 1440)-day" }
         if m % 60 == 0 { return "\(m / 60)-hour" }
         return "\(m)-minute"
+    }
+}
+
+// MARK: - Provider connections
+
+enum ConnectState: Equatable {
+    case unknown, notInstalled, signedOut, waiting, connected
+    case failed(String)
+}
+
+/// Technical detail (why a provider had no data, raw errors) goes here, never into the usage UI.
+let usageLog = Logger(subsystem: "app.boo.companion", category: "usage")
+
+enum CLITools {
+    nonisolated static func run(_ exe: String, _ args: [String], timeout: TimeInterval = 20) -> (status: Int32, out: Data)? {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: exe)
+        p.arguments = args
+        let pipe = Pipe()
+        p.standardOutput = pipe
+        p.standardError = Pipe()
+        p.standardInput = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return nil }
+        let killer = DispatchWorkItem { if p.isRunning { p.terminate() } }
+        DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: killer)
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        killer.cancel()
+        return (p.terminationStatus, data)
+    }
+
+    /// Known install locations first, then the PATH a login shell (the user's Terminal) would see.
+    nonisolated static func find(_ name: String, extra: [String] = []) -> String? {
+        let fm = FileManager.default
+        let home = NSHomeDirectory()
+        let known = extra + [home + "/.local/bin/\(name)", "/opt/homebrew/bin/\(name)", "/usr/local/bin/\(name)",
+                             home + "/.npm-global/bin/\(name)", home + "/.bun/bin/\(name)"]
+        if let hit = known.first(where: { fm.isExecutableFile(atPath: $0) }) { return hit }
+        guard let r = run("/bin/zsh", ["-lc", "command -v \(name)"]), r.status == 0,
+              let path = String(data: r.out, encoding: .utf8)?.split(separator: "\n").last.map(String.init),
+              fm.isExecutableFile(atPath: path) else { return nil }
+        return path
+    }
+
+    /// Runs `cli args` in a Terminal window so the user can complete an interactive sign-in.
+    @MainActor static func openTerminal(running cli: String, args: [String], banner: String) throws {
+        func q(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+        let script = """
+        #!/bin/zsh
+        clear
+        echo \(q(banner))
+        echo
+        \(([cli] + args).map(q).joined(separator: " "))
+        echo
+        echo "Finished. You can close this window and go back to BOO."
+        """
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("BOO-signin-\(UUID().uuidString.prefix(8)).command")
+        try script.write(to: url, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
+        NSWorkspace.shared.open([url], withApplicationAt: URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app"),
+                                configuration: NSWorkspace.OpenConfiguration())
+    }
+}
+
+/// One provider's sign-in with its own CLI. Connected is reported only after the CLI itself confirms it.
+@MainActor
+final class CLIConnection: ObservableObject {
+    @Published private(set) var state: ConnectState = .unknown
+    let cliName: String
+    private let extraPaths: [String]
+    private let loginArgs: [String]
+    private let banner: String
+    private let signedIn: @Sendable (String) -> Bool
+    private var task: Task<Void, Never>?
+
+    init(cliName: String, extraPaths: [String] = [], loginArgs: [String], banner: String, signedIn: @escaping @Sendable (String) -> Bool) {
+        self.cliName = cliName
+        self.extraPaths = extraPaths
+        self.loginArgs = loginArgs
+        self.banner = banner
+        self.signedIn = signedIn
+    }
+
+    func mark(_ s: ConnectState) { if state != .waiting { state = s } }
+
+    func cliPath() async -> String? {
+        let (n, e) = (cliName, extraPaths)
+        return await Task.detached { CLITools.find(n, extra: e) }.value
+    }
+
+    /// Re-reads the real state without starting anything.
+    func check() async {
+        guard state != .waiting else { return }
+        guard let cli = await cliPath() else { state = .notInstalled; return }
+        let ok = signedIn
+        state = await Task.detached { ok(cli) }.value ? .connected : .signedOut
+    }
+
+    func isSignedIn() async -> Bool {
+        guard let cli = await cliPath() else { return false }
+        let ok = signedIn
+        return await Task.detached { ok(cli) }.value
+    }
+
+    func connect() {
+        task?.cancel()
+        task = Task { [weak self] in await self?.run() }
+    }
+
+    func cancel() {
+        task?.cancel()
+        task = nil
+        state = .unknown
+        Task { await check() }
+    }
+
+    func reset() { task?.cancel(); task = nil; state = .unknown }
+
+    private func run() async {
+        guard let cli = await cliPath() else { state = .notInstalled; return }
+        let ok = signedIn
+        if await Task.detached(operation: { ok(cli) }).value { state = .connected; return }
+        do { try CLITools.openTerminal(running: cli, args: loginArgs, banner: banner) } catch {
+            usageLog.error("Opening Terminal failed: \(error.localizedDescription)")
+            state = .failed("Couldn’t open Terminal.")
+            return
+        }
+        state = .waiting
+        for _ in 0..<150 { // up to 5 minutes
+            try? await Task.sleep(for: .seconds(2))
+            if Task.isCancelled { return }
+            if await Task.detached(operation: { ok(cli) }).value { state = .connected; return }
+        }
+        state = .failed("Sign-in wasn’t completed. Press Connect to try again.")
     }
 }

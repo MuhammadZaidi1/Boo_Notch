@@ -15,20 +15,29 @@ final class CodexUsageProvider: UsageProvider {
         return home.appendingPathComponent("sessions")
     }
 
+    /// Codex's own `login status` is the authority; `codex login` (run in Terminal) is the supported sign-in.
+    let connection = CLIConnection(
+        cliName: "codex", loginArgs: ["login"], banner: "Signing in to Codex for BOO…",
+        signedIn: { CLITools.run($0, ["login", "status"])?.status == 0 })
+
     func connectionStatus() async -> ProviderConnectionStatus {
-        fm.fileExists(atPath: sessionsDir.path) ? .connected : .unsupported
+        await connection.check()
+        return connection.state == .connected ? .connected : .needsConfig
     }
 
-    func disconnect() async throws {}
+    /// Stops BOO reading Codex's local logs. Codex itself stays signed in (BOO never runs `codex logout`).
+    func disconnect() async throws { connection.reset() }
 
     func refreshUsage() async throws -> UsageSnapshot {
         guard fm.fileExists(atPath: sessionsDir.path) else {
-            return Self.empty("No Codex data found (~/.codex/sessions). Sign in and use Codex once, then refresh.")
+            usageLog.info("Codex: no local session logs yet")
+            return Self.empty("no sessions")
         }
         for file in newestRollouts(limit: 8) {
             if let snap = Self.snapshot(fromTail: tail(of: file), fileDate: modDate(file), now: Date()) { return snap }
         }
-        return Self.empty("Codex hasn’t reported subscription limits yet. They appear after your next Codex reply.")
+        usageLog.info("Codex: no rate-limit snapshot in recent sessions")
+        return Self.empty("no limits yet")
     }
 
     private static func empty(_ msg: String) -> UsageSnapshot {
@@ -84,7 +93,7 @@ final class CodexUsageProvider: UsageProvider {
             let stale = now.timeIntervalSince(captured) > 900
             return UsageSnapshot(provider: .codex, accountLabel: nil, planLabel: plan, windows: windows, refreshedAt: captured, sourceKind: .subscriptionQuota,
                                  freshness: stale ? .stale : .fresh,
-                                 statusMessage: reset ? "A limit has reset since Codex was last used; the new usage appears after your next Codex reply." : (stale ? "Updates while Codex is in use." : nil))
+                                 statusMessage: nil)
         }
         return nil
     }

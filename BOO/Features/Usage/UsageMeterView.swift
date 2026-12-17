@@ -28,29 +28,56 @@ struct UsageMeterStrip: View {
         .onChange(of: preferences.showCursorMeter) { _, _ in }
     }
 
+    /// Session = mint, weekly = amber. No legend: the percentages in the header read in the same order as the bars.
+    private static let barColors = [Color(red: 0.36, green: 0.80, blue: 0.62), Color(red: 0.97, green: 0.71, blue: 0.28)]
+
     private func meter(_ snap: UsageSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        let claude = snap.provider == .claude
+        return VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(snap.provider.displayName)
                     .font(BOOTheme.pixelLabel)
                 Spacer()
-                Text(snap.freshness == .unavailable ? "Unavailable" : snap.freshness == .setupRequired ? "Setup" : (percentLabel(snap) ?? "—"))
+                Text(headerLabel(snap, claude: claude))
                     .font(.system(size: 9, design: .monospaced))
             }
             .foregroundStyle(BOOTheme.secondaryText)
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.08))
-                    if let p = snap.windows.first?.usedPercent {
-                        Capsule()
-                            .fill(BOOTheme.accent)
-                            .frame(width: geo.size.width * min(1, max(0, p / 100)))
-                    }
+            if claude {
+                // Two independent bars, one per limit window; a window the account didn't report stays an empty track.
+                ForEach(0..<2, id: \.self) { i in
+                    bar(percent: window(snap, minutes: i == 0 ? 300 : 10_080)?.usedPercent, color: Self.barColors[i])
                 }
+            } else {
+                bar(percent: snap.windows.first?.usedPercent, color: BOOTheme.accent)
             }
-            .frame(height: 6)
         }
         .frame(width: 140)
+    }
+
+    private func window(_ snap: UsageSnapshot, minutes: Int) -> UsageWindow? {
+        snap.windows.first { $0.periodMinutes == minutes }
+    }
+
+    private func bar(percent: Double?, color: Color) -> some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.08))
+                if let p = percent {
+                    Capsule().fill(color).frame(width: geo.size.width * min(1, max(0, p / 100)))
+                }
+            }
+        }
+        .frame(height: 6)
+    }
+
+    private func headerLabel(_ snap: UsageSnapshot, claude: Bool) -> String {
+        if snap.freshness == .unavailable { return "Unavailable" }
+        if snap.freshness == .setupRequired { return "Not connected" }
+        if claude {
+            let parts = [300, 10_080].map { m in window(snap, minutes: m)?.usedPercent.map { String(format: "%.0f%%", $0) } ?? "—" }
+            return parts.joined(separator: " · ")
+        }
+        return percentLabel(snap) ?? "—"
     }
 
     private func percentLabel(_ snap: UsageSnapshot) -> String? {
@@ -73,13 +100,10 @@ struct UsageSectionView: View {
                 if snap.freshness == .stale { Text("STALE").font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundStyle(.orange) }
             }
             if snap.windows.isEmpty {
-                Text(snap.statusMessage ?? "Unavailable").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                // Why it's empty is logged (usageLog), never shown: the user only needs to know it isn't available.
+                Text(snap.freshness == .setupRequired ? "Not connected" : "Usage unavailable").font(.caption).foregroundStyle(.secondary)
             } else {
                 ForEach(Array(snap.windows.enumerated()), id: \.offset) { _, w in row(w) }
-                if snap.provider == .claude {
-                    Text("Weekly cap: not exposed (Claude reports a percentage only)").font(.caption2).foregroundStyle(.secondary)
-                }
-                if let m = snap.statusMessage { Text(m).font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
                 Text("Updated " + snap.refreshedAt.formatted(date: .omitted, time: .shortened)).font(.caption2).foregroundStyle(.tertiary)
             }
         }
@@ -102,8 +126,7 @@ struct UsageSectionView: View {
                 }
             }
             .frame(height: 5)
-            Text(w.resetLabel() ?? (w.usedPercent == nil ? "reset since last use" : "reset time not reported"))
-                .font(.system(size: 10)).foregroundStyle(.secondary)
+            if let reset = w.resetLabel() { Text(reset).font(.system(size: 10)).foregroundStyle(.secondary) }
         }
     }
 }

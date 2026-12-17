@@ -4,9 +4,7 @@
 
 Boo Notch puts a small pixel companion in the notch at the top of your screen. From there you can run a focus timer, keep a task list and daily notepad, see your next meeting and join it in one click, and check your AI usage limits for Claude, Codex and Cursor.
 
-<video src="promo/out/boo-promo.mp4" controls muted playsinline width="100%"></video>
-
-[Watch the demo video](promo/out/boo-promo.mp4)
+https://github.com/user-attachments/assets/d255f064-d858-413f-9f6e-5f6ac9756ab2
 
 Boo Notch is open source.
 

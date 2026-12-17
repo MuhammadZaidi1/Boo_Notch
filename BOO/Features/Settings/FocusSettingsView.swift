@@ -16,6 +16,7 @@ struct FocusSettingsView: View {
                 Toggle("Pause on lock / sleep", isOn: $preferences.pauseOnLockSleep)
             }
             .formStyle(.grouped)
+            .scrollDisabled(true)
         }
     }
 }

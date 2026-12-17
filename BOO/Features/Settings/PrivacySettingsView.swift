@@ -43,6 +43,7 @@ struct PrivacySettingsView: View {
                 }
             }
             .formStyle(.grouped)
+            .scrollDisabled(true)
         }
     }
 }

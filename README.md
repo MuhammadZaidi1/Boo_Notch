@@ -76,10 +76,13 @@ Boo Notch is distributed as a disk image (DMG).
 | **BOO.dmg** | Installer. Open it and drag **BOO** into **Applications**. | Apple Silicon Mac, macOS 14 or later | [Download BOO.dmg](https://github.com/connect-abdullah/Boo_Notch/raw/main/dist/BOO.dmg) |
 | Source code | Build it yourself, see [Set up locally](#set-up-locally) | Xcode, Apple Silicon Mac | [View on GitHub](https://github.com/connect-abdullah/Boo_Notch) |
 
-**First launch:** this build is ad-hoc signed and not yet notarized by Apple, so macOS may block it the first time.
+**First launch:** I don't have an Apple Developer account yet, so this build is ad-hoc signed and not notarized by Apple. macOS will show a warning the first time you open it. This is expected and the app is not damaged.
 
-1. Right-click **BOO** in Applications and choose **Open**, then confirm.
-2. If that is not enough, go to **System Settings → Privacy & Security** and click **Open Anyway**.
+1. Open **BOO** from Applications, then click **Done** on the warning.
+2. Go to **System Settings → Privacy & Security**, scroll to **Security**, and click **Open Anyway**.
+3. Confirm with your Mac password or Touch ID.
+
+Full steps, the Terminal alternative (`xattr`) and checksum verification are in **[docs/INSTALL.md](docs/INSTALL.md)**.
 
 ---
 

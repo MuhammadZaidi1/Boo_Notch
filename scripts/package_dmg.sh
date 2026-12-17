@@ -27,6 +27,16 @@ if [[ -z "$APP_SRC" ]]; then
 fi
 
 cp -R "$APP_SRC" "$STAGE/BOO.app"
+
+# Ad-hoc signature (no Apple Developer ID). BOO has no nested frameworks or helpers,
+# so a single signing pass on the app is enough; --deep is deliberately not used.
+# The entitlements file keeps EventKit (Calendar/Reminders) working under the hardened runtime.
+codesign --force --sign - --options runtime \
+  --entitlements "$ROOT/BOO/Resources/BOO.entitlements" \
+  "$STAGE/BOO.app"
+codesign --verify --strict --verbose=2 "$STAGE/BOO.app"
+codesign -dv --verbose=2 "$STAGE/BOO.app" 2>&1 | grep -E '^(Identifier|Signature)='
+
 ln -sf /Applications "$STAGE/Applications"
 
 DMG="$DIST/BOO.dmg"
@@ -34,3 +44,8 @@ rm -f "$DMG"
 hdiutil create -volname "BOO" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
 echo "Created $DMG"
 ls -lh "$DMG"
+
+# SHA-256 so users can confirm the download matches this build (see docs/INSTALL.md).
+shasum -a 256 "$DMG" | awk '{print $1"  BOO.dmg"}' > "$DIST/BOO.dmg.sha256"
+echo "Checksum written to $DIST/BOO.dmg.sha256"
+cat "$DIST/BOO.dmg.sha256"

@@ -6,54 +6,88 @@ final class CalendarSyncService: ObservableObject {
     private let keychain: KeychainStore
     private let preferences: AppPreferences
     let apple: AppleCalendarProvider
-    let google: GoogleCalendarProvider
     let ics: ICalendarFeedProvider
     let reminders: RemindersProvider
 
     @Published private(set) var events: [CalendarEventDTO] = []
     @Published private(set) var lastRefresh: Date?
+    @Published private(set) var isRefreshing = false
     @Published var statusMessage: String = "Calendars optional"
+    /// Per-feed outcome so Settings can say exactly which link failed and why.
+    @Published private(set) var feedErrors: [ICSSlot: String] = [:]
+    @Published private(set) var feedCounts: [ICSSlot: Int] = [:]
+    @Published private(set) var feedSlots: [ICSSlot] = []
+    private var refreshTimer: Timer?
 
     init(keychain: KeychainStore, preferences: AppPreferences) {
         self.keychain = keychain
         self.preferences = preferences
         self.apple = AppleCalendarProvider()
-        self.google = GoogleCalendarProvider(keychain: keychain)
         self.ics = ICalendarFeedProvider(keychain: keychain)
         self.reminders = RemindersProvider()
+        feedSlots = ics.configuredSlots
+        // Keep the calendar live without a manual refresh.
+        refreshTimer = Timer.scheduledTimer(withTimeInterval: 15 * 60, repeats: true) { [weak self] _ in
+            Task { @MainActor in await self?.refreshIfAuthorized() }
+        }
+    }
+
+    /// Window big enough for the month grid to page back/forward a little.
+    private var range: (Date, Date) {
+        let now = Date()
+        return (now.addingTimeInterval(-40 * 86400), now.addingTimeInterval(120 * 86400))
     }
 
     func refreshIfAuthorized() async {
-        let from = Date()
-        let to = Calendar.current.date(byAdding: .day, value: 14, to: from) ?? from.addingTimeInterval(14 * 86400)
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        let (from, to) = range
         var all: [CalendarEventDTO] = []
 
-        if await apple.connectionStatus() == "connected" {
-            if let ek = try? await apple.fetchEvents(from: from, to: to) {
-                all.append(contentsOf: ek)
+        appleConnected = await apple.connectionStatus() == "connected"
+        if appleConnected,
+           let ek = try? await apple.fetchEvents(from: from, to: to) {
+            all.append(contentsOf: ek)
+        }
+        var errors: [ICSSlot: String] = [:]
+        var counts: [ICSSlot: Int] = [:]
+        for slot in ics.configuredSlots {
+            do {
+                let evs = try await ics.fetchEvents(slot: slot, from: from, to: to)
+                counts[slot] = evs.count
+                all.append(contentsOf: evs)
+            } catch {
+                errors[slot] = error.localizedDescription
             }
         }
-        if await google.connectionStatus() == "connected" {
-            if let g = try? await google.fetchEvents(from: from, to: to) {
-                all.append(contentsOf: g)
-            }
-        }
-        if await ics.connectionStatus() == "connected" {
-            if let i = try? await ics.fetchEvents(from: from, to: to) {
-                all.append(contentsOf: i)
-            }
-        }
+        feedErrors = errors
+        feedCounts = counts
+        feedSlots = ics.configuredSlots
 
         events = Self.deduplicate(all)
             .filter { preferences.enabledCalendarIDs.isEmpty || preferences.enabledCalendarIDs.contains($0.calendarID) }
             .sorted { $0.startAt < $1.startAt }
         lastRefresh = Date()
-        statusMessage = events.isEmpty ? "No upcoming events" : "\(events.count) events (2 weeks)"
+        let upcoming = events.filter { $0.endAt > Date() }.count
+        statusMessage = upcoming == 0 ? "No upcoming events" : "\(upcoming) upcoming"
     }
 
     var nextEvent: CalendarEventDTO? {
         let now = Date()
         return events.first { $0.endAt > now && !$0.isAllDay }
+    }
+
+    var hasAnySource: Bool {
+        !feedSlots.isEmpty || appleConnected
+    }
+    @Published private(set) var appleConnected = false
+
+    func events(on day: Date) -> [CalendarEventDTO] {
+        let cal = Calendar.current
+        let start = cal.startOfDay(for: day)
+        let end = cal.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86400)
+        return events.filter { $0.startAt < end && $0.endAt > start && !($0.isAllDay && $0.endAt <= start.addingTimeInterval(1)) }
     }
 
     static func deduplicate(_ events: [CalendarEventDTO]) -> [CalendarEventDTO] {
@@ -69,17 +103,28 @@ final class CalendarSyncService: ObservableObject {
         return result
     }
 
+    // MARK: Apple
+
     func connectApple() async {
         _ = await apple.requestAccess()
+        appleConnected = await apple.connectionStatus() == "connected"
         await refreshIfAuthorized()
     }
 
-    func connectGoogle() {
-        google.beginOAuth()
+    func refreshAppleState() async {
+        appleConnected = await apple.connectionStatus() == "connected"
     }
 
-    func setICSFeed(_ url: String) async {
-        try? ics.setFeedURL(url)
+    // MARK: ICS
+
+    /// Throws the validation error so the field can show it inline.
+    func addICSFeed(_ url: String, slot: ICSSlot) async throws {
+        try await ics.setFeedURL(url, slot: slot)
+        await refreshIfAuthorized()
+    }
+
+    func removeICSFeed(_ slot: ICSSlot) async {
+        try? ics.removeFeed(slot)
         await refreshIfAuthorized()
     }
 }

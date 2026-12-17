@@ -11,7 +11,7 @@ struct WhatsNewView: View {
             change("new", "Native notch companion with collapsed pill and expanded workspace")
             change("new", "Pixel companion, Buddy Pass, and colored Plan/Focus/Notepad/Calendar cards")
             change("new", "Focus timer with calm pause / timed breaks and lock-sleep handling")
-            change("new", "Apple EventKit, Google OAuth scaffold, and private iCal feeds")
+            change("new", "Apple EventKit and ICS subscription links (Google, Outlook, Apple)")
             change("new", "Codex / Claude / Cursor usage meter framework with honest unavailable states")
             change("new", "Keep Awake with documented lid-closed limitations")
             change("better", "Settings open as a full native window with sidebar sections")

@@ -78,7 +78,6 @@
 		EB5699F0C986FB0159B2B0BF /* DailyNote.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CC0051503A8520454BB316E /* DailyNote.swift */; };
 		ED562FDF2014F994C2A34175 /* WhatsNewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8392CEB3C643D01788AC01BD /* WhatsNewView.swift */; };
 		F61B9D703A6F24BD572C3726 /* NotchWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C78025B6B5224BD40ABFC42D /* NotchWindowController.swift */; };
-		F7E9E8925EC199ADD95303A6 /* GoogleCalendarProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 093C43F1876EC18A149C642C /* GoogleCalendarProvider.swift */; };
 		F8FDE51A2A14C3F3FEBAFEE7 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94FCC7CFB28DEB17775E29A1 /* Theme.swift */; };
 /* End PBXBuildFile section */
 
@@ -98,7 +97,6 @@
 		06E822464510DCB1FD2D47B4 /* TaskService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskService.swift; sourceTree = "<group>"; };
 		0710FCE860B7140FE2E45206 /* BOO.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BOO.entitlements; sourceTree = "<group>"; };
 		08190AE466D6EF146D9EC2C5 /* ExpandedNotchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpandedNotchView.swift; sourceTree = "<group>"; };
-		093C43F1876EC18A149C642C /* GoogleCalendarProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleCalendarProvider.swift; sourceTree = "<group>"; };
 		0E60BF7EBDC2A8301ACA8733 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		0EB87CBB7F9809F4DB650D7B /* TasksSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksSettingsView.swift; sourceTree = "<group>"; };
 		1360CEB68113ECA8FBCB5EF4 /* TaskItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskItem.swift; sourceTree = "<group>"; };
@@ -424,7 +422,6 @@
 				B902A198E789D7750368AC06 /* CalendarCardView.swift */,
 				8AE4FAFDDA0F8E4AC5D73347 /* CalendarProvider.swift */,
 				DCE4B2AF1C94EEDA25C55126 /* CalendarSyncService.swift */,
-				093C43F1876EC18A149C642C /* GoogleCalendarProvider.swift */,
 				720F6373A8A6F8A38A22850C /* ICalendarFeedProvider.swift */,
 				177847FB77CE219D01474832 /* MeetingStateCoordinator.swift */,
 				B6D12AFBA75B8EFEA0475572 /* RemindersProvider.swift */,
@@ -556,7 +553,6 @@
 				BFB052F08469E38ECE2A8077 /* FocusTimerView.swift in Sources */,
 				7440C49C93F6FDECB7E2B1D5 /* FocusableTextField.swift in Sources */,
 				C842D2EA2552C17366491AF5 /* GeneralSettingsView.swift in Sources */,
-				F7E9E8925EC199ADD95303A6 /* GoogleCalendarProvider.swift in Sources */,
 				9A540CEEB429E4B6D9A7B4F4 /* HotkeyManager.swift in Sources */,
 				8BC6AC9B4322D5B7E3376D4B /* ICalendarFeedProvider.swift in Sources */,
 				C81F9EE9F5386C507BDDF3F7 /* KeepAwakeManager.swift in Sources */,
@@ -725,7 +721,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = BOO/Resources/BOO.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 7;
 				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = BOO/Resources/Info.plist;
@@ -803,7 +799,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = BOO/Resources/BOO.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 7;
 				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = BOO/Resources/Info.plist;

@@ -19,8 +19,8 @@ final class MainApplicationWindowController: NSObject {
         window.minSize = NSSize(width: 560, height: 420)
         window.center()
         window.isReleasedWhenClosed = false
-        // Above the floating notch panel
-        window.level = .floating + 2
+        // Above the notch panel (statusBar level)
+        window.level = .statusBar + 1
         window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         let host = NSHostingView(rootView: rootView)
         window.contentView = host
@@ -31,7 +31,7 @@ final class MainApplicationWindowController: NSObject {
     func show() {
         onWillShow?()
         guard let window else { return }
-        window.level = .floating + 2
+        window.level = .statusBar + 1
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
         NSApp.activate(ignoringOtherApps: true)

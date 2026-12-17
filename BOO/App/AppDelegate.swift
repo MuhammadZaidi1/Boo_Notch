@@ -7,9 +7,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var container: DependencyContainer { DependencyContainer.shared }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.setActivationPolicy(.regular)
+        NSApp.setActivationPolicy(container.preferences.showDockIcon ? .regular : .accessory)
         container.bootstrap()
-        container.notchWindowController.showCollapsed()
+        container.notchWindowController.showCollapsed(animated: false)
         container.hotkeyManager.registerDefault()
         container.focusTimerEngine.restoreIfNeeded()
         container.systemActivityMonitor.start()
@@ -25,7 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        container.notchWindowController.showCollapsed()
+        container.notchWindowController.showCollapsed(animated: false)
         return true
     }
 

@@ -4,8 +4,8 @@ import Foundation
 struct ScreenNotchGeometry: Equatable {
     let screen: NSScreen
     let hasNotch: Bool
-    /// Exact camera-housing rect in global screen coordinates (nil on non-notch displays).
-    let notchRect: NSRect?
+    /// Hardware notch, or a synthetic top-center rect on non-notch Macs (e.g. M1 Air).
+    let notchRect: NSRect
     let notchWidth: CGFloat
     let notchHeight: CGFloat
     let topCenter: CGPoint
@@ -14,23 +14,20 @@ struct ScreenNotchGeometry: Equatable {
 
 @MainActor
 final class ScreenGeometryProvider {
+    /// Classic menu-bar height used when inventing a notch on Air / non-notch displays.
+    private let syntheticNotchHeight: CGFloat = 32
+    private let syntheticNotchWidth: CGFloat = 240
+
     func primaryGeometry(followActive: Bool) -> ScreenNotchGeometry {
-        let screen = preferredScreen(followActive: followActive)
-        return geometry(for: screen)
+        geometry(for: preferredScreen(followActive: followActive))
     }
 
-    /// Prefer the built-in notched display so the pill sits on the camera housing.
     private func preferredScreen(followActive: Bool) -> NSScreen {
-        let notched = NSScreen.screens.first { screenNotchRect(for: $0) != nil }
         if followActive,
            let underMouse = NSScreen.screens.first(where: { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }) {
-            // Stay on the notched built-in when possible; only follow if that display has a notch
-            // or there is no notched screen at all.
-            if screenNotchRect(for: underMouse) != nil || notched == nil {
-                return underMouse
-            }
+            return underMouse
         }
-        if let notched { return notched }
+        // Prefer built-in display (Air / Pro laptop lid).
         for screen in NSScreen.screens {
             if let num = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber,
                CGDisplayIsBuiltin(CGDirectDisplayID(num.uint32Value)) != 0 {
@@ -40,8 +37,8 @@ final class ScreenGeometryProvider {
         return NSScreen.main ?? NSScreen.screens.first!
     }
 
-    /// Gap between menu-bar auxiliary areas = hardware notch.
-    func screenNotchRect(for screen: NSScreen) -> NSRect? {
+    /// Real camera-housing gap, if this display has one.
+    func hardwareNotchRect(for screen: NSScreen) -> NSRect? {
         guard let left = screen.auxiliaryTopLeftArea,
               let right = screen.auxiliaryTopRightArea else { return nil }
         let height = max(screen.safeAreaInsets.top, 1)
@@ -55,47 +52,49 @@ final class ScreenGeometryProvider {
         )
     }
 
-    func geometry(for screen: NSScreen) -> ScreenNotchGeometry {
-        let notch = screenNotchRect(for: screen)
-        let frame = screen.frame
-        let visible = screen.visibleFrame
-        let safeTop = max(0, frame.maxY - visible.maxY)
-        let hasNotch = notch != nil
-        let notchHeight = notch?.height ?? 0
-        let notchWidth = notch?.width ?? 0
-        let topCenter: CGPoint
-        if let notch {
-            topCenter = CGPoint(x: notch.midX, y: frame.maxY)
-        } else {
-            topCenter = CGPoint(x: frame.midX, y: frame.maxY)
+    /// Always returns a rect: hardware notch, or a fake notch flush to the top-center menu bar.
+    func notchRect(for screen: NSScreen) -> NSRect {
+        if let hardware = hardwareNotchRect(for: screen) {
+            return hardware
         }
-        return ScreenNotchGeometry(
-            screen: screen,
-            hasNotch: hasNotch,
-            notchRect: notch,
-            notchWidth: notchWidth,
-            notchHeight: notchHeight,
-            topCenter: topCenter,
-            safeTopInset: max(safeTop, notchHeight)
+        let menuBar = max(24, screen.frame.maxY - screen.visibleFrame.maxY)
+        let height = max(syntheticNotchHeight, menuBar)
+        let width = syntheticNotchWidth
+        return NSRect(
+            x: screen.frame.midX - width / 2,
+            y: screen.frame.maxY - height,
+            width: width,
+            height: height
         )
     }
 
-    /// Collapsed pill sits exactly on the hardware notch (slightly wider so edges are visible).
+    func geometry(for screen: NSScreen) -> ScreenNotchGeometry {
+        let hardware = hardwareNotchRect(for: screen)
+        let notch = notchRect(for: screen)
+        let frame = screen.frame
+        let safeTop = max(0, frame.maxY - screen.visibleFrame.maxY)
+        return ScreenNotchGeometry(
+            screen: screen,
+            hasNotch: hardware != nil,
+            notchRect: notch,
+            notchWidth: notch.width,
+            notchHeight: notch.height,
+            topCenter: CGPoint(x: notch.midX, y: frame.maxY),
+            safeTopInset: max(safeTop, notch.height)
+        )
+    }
+
+    /// Collapsed pill: exact top-center notch place (real or synthetic).
     func collapsedFrame(followActive: Bool, contentWidth: CGFloat) -> NSRect {
         let geo = primaryGeometry(followActive: followActive)
-        if let notch = geo.notchRect {
-            let clearance: CGFloat = 10
-            let width = max(contentWidth, notch.width + clearance * 2)
-            let height = max(BOOTheme.collapsedHeight, notch.height)
-            let x = notch.midX - width / 2
-            let y = geo.screen.frame.maxY - height
-            return NSRect(x: x, y: y, width: width, height: height)
-        }
-        // Non-notch: centered under the menu bar.
-        let width = max(contentWidth, 220)
-        let height = BOOTheme.collapsedHeight
-        let x = geo.screen.frame.midX - width / 2
-        let y = geo.screen.frame.maxY - height - 4
+        let notch = geo.notchRect
+        // Slightly wider than the housing / synthetic notch so the capsule edges read clearly.
+        let clearance: CGFloat = geo.hasNotch ? 10 : 0
+        let width = max(contentWidth, notch.width + clearance * 2)
+        let height = notch.height
+        let x = notch.midX - width / 2
+        // Flush with the very top of the screen (menu bar / camera row).
+        let y = geo.screen.frame.maxY - height
         return NSRect(x: x, y: y, width: width, height: height)
     }
 
@@ -104,10 +103,9 @@ final class ScreenGeometryProvider {
         let maxW = geo.screen.visibleFrame.width - 24
         let width = min(BOOTheme.expandedWidth, maxW)
         let height = min(BOOTheme.expandedHeight, geo.screen.visibleFrame.height - 40)
-        let centerX = geo.notchRect?.midX ?? geo.screen.frame.midX
-        let x = centerX - width / 2
-        // Hang from the bottom of the notch / menu bar.
-        let y = geo.screen.frame.maxY - height - max(geo.safeTopInset, 8)
+        let x = geo.notchRect.midX - width / 2
+        // Drop just below the (real or fake) notch strip.
+        let y = geo.screen.frame.maxY - height - geo.notchRect.height
         return NSRect(x: x, y: y, width: width, height: height)
     }
 }

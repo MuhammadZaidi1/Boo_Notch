@@ -5,6 +5,7 @@ import AppKit
 struct FocusableTextField: NSViewRepresentable {
     @Binding var text: String
     var placeholder: String
+    var fontSize: CGFloat = 13
     var onSubmit: (() -> Void)?
     var mono: Bool = false
 
@@ -18,9 +19,17 @@ struct FocusableTextField: NSViewRepresentable {
         field.drawsBackground = false
         field.focusRingType = .none
         field.font = mono
-            ? NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
-            : NSFont.systemFont(ofSize: 12)
-        field.textColor = NSColor.labelColor
+            ? NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular)
+            : NSFont.systemFont(ofSize: fontSize, weight: .medium)
+        field.textColor = BOOTheme.nsInk
+        field.placeholderAttributedString = NSAttributedString(
+            string: placeholder,
+            attributes: [
+                .foregroundColor: BOOTheme.nsInk.withAlphaComponent(0.55),
+                .font: field.font as Any
+            ]
+        )
+        field.appearance = NSAppearance(named: .aqua) // ink-on-pastel regardless of system dark mode
         field.delegate = context.coordinator
         field.target = context.coordinator
         field.action = #selector(Coordinator.submit(_:))
@@ -94,14 +103,27 @@ struct FocusableTextEditor: NSViewRepresentable {
         scroll.borderType = .noBorder
         scroll.drawsBackground = false
         scroll.autohidesScrollers = true
+        scroll.scrollerStyle = .overlay
+        scroll.verticalScroller = SubtleScroller()
 
         let tv = FirstMouseTextView(frame: NSRect(x: 0, y: 0, width: 200, height: 120))
         tv.delegate = context.coordinator
         tv.isRichText = false
-        tv.font = NSFont.systemFont(ofSize: 12)
+        let style = NSMutableParagraphStyle()
+        style.alignment = .left
+        style.lineSpacing = 3
+        style.lineBreakMode = .byWordWrapping
+        let font = NSFont.systemFont(ofSize: 13)
+        tv.appearance = NSAppearance(named: .aqua) // ink-on-pastel regardless of system dark mode
+        tv.font = font
+        tv.defaultParagraphStyle = style
+        tv.typingAttributes = [.font: font, .foregroundColor: BOOTheme.nsInk, .paragraphStyle: style]
         tv.backgroundColor = .clear
         tv.drawsBackground = false
-        tv.textColor = NSColor.labelColor
+        tv.textColor = BOOTheme.nsInk
+        tv.insertionPointColor = BOOTheme.nsInk
+        tv.selectedTextAttributes = [.backgroundColor: BOOTheme.nsInk.withAlphaComponent(0.18)]
+        tv.textContainerInset = NSSize(width: 6, height: 8)
         tv.string = text
         tv.allowsUndo = true
         tv.isEditable = true
@@ -127,6 +149,7 @@ struct FocusableTextEditor: NSViewRepresentable {
         tv.textContainer?.containerSize = NSSize(width: width, height: CGFloat.greatestFiniteMagnitude)
         if tv.string != text, tv.window?.firstResponder !== tv {
             tv.string = text
+            tv.textColor = BOOTheme.nsInk
         }
         context.coordinator.parent = self
         WritingToolsSupport.disable(on: tv)
@@ -172,4 +195,17 @@ final class FirstMouseTextView: NSTextView {
 
 final class FirstMouseScrollView: NSScrollView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+/// Hairline, rounded thumb tinted with the card's ink; no track.
+final class SubtleScroller: NSScroller {
+    override class var isCompatibleWithOverlayScrollers: Bool { true }
+    override class func scrollerWidth(for controlSize: NSControl.ControlSize, scrollerStyle: NSScroller.Style) -> CGFloat { 8 }
+    override func drawKnobSlot(in slotRect: NSRect, highlight flag: Bool) {}
+    override func drawKnob() {
+        let r = rect(for: .knob).insetBy(dx: 2.5, dy: 2)
+        guard r.width > 0, r.height > 0 else { return }
+        BOOTheme.nsInk.withAlphaComponent(0.26).setFill()
+        NSBezierPath(roundedRect: r, xRadius: r.width / 2, yRadius: r.width / 2).fill()
+    }
 }

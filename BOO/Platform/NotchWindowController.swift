@@ -1,6 +1,17 @@
 import AppKit
 import SwiftUI
 
+/// Drives the SwiftUI side of the expand/collapse animation.
+@MainActor
+final class NotchState: ObservableObject {
+    /// Visual target (cross-fades the pill and the expanded card).
+    @Published var expanded = false
+    /// Expanded card stays in the tree until the collapse animation finishes.
+    @Published var contentMounted = false
+    var fadeDuration: Double = 0.2
+    var expandedSize = CGSize(width: BOOTheme.expandedWidth, height: BOOTheme.expandedHeight)
+}
+
 @MainActor
 final class NotchWindowController: NSObject {
     private let screenGeometry: ScreenGeometryProvider
@@ -9,9 +20,17 @@ final class NotchWindowController: NSObject {
     private var panel: NSPanel?
     private var hosting: NSHostingView<AnyView>?
     private(set) var isExpanded = false
+    let state = NotchState()
     private var displayObserver: NSObjectProtocol?
-    private var hoverExpandTask: Task<Void, Never>?
+    private var expandTask: Task<Void, Never>?
+    private var watchTask: Task<Void, Never>?
     private var trackingArea: NSTrackingArea?
+
+    /// After a collapse, stay collapsed until the pointer has left the pill (prevents bounce-open).
+    private var hoverArmed = true
+    private var isAnimating = false
+    /// Pointer has been inside the open notch at least once, so leaving it may collapse it.
+    private var pointerHasEntered = false
 
     var panelWindow: NSPanel? { panel }
 
@@ -35,16 +54,18 @@ final class NotchWindowController: NSObject {
 
     func attach(rootView: AnyView) {
         if panel == nil {
+            // No .nonactivatingPanel: AppKit ignores toggling it after creation, which left the
+            // expanded panel unable to receive keystrokes. A normal panel becomes key on click.
             let panel = KeyablePanel(
                 contentRect: screenGeometry.collapsedFrame(followActive: preferences.followActiveDisplay, contentWidth: 180),
-                styleMask: [.borderless, .nonactivatingPanel],
+                styleMask: [.borderless],
                 backing: .buffered,
                 defer: false
             )
             panel.isOpaque = false
             panel.backgroundColor = .clear
-            panel.hasShadow = true
-            panel.level = .floating
+            panel.hasShadow = false
+            panel.level = .statusBar
             panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
             panel.isMovableByWindowBackground = false
             panel.hidesOnDeactivate = false
@@ -54,6 +75,7 @@ final class NotchWindowController: NSObject {
             self.panel = panel
         }
         let host = NSHostingView(rootView: rootView)
+        host.sizingOptions = [] // the window animates its own size; never let content pin it
         host.frame = panel!.contentView!.bounds
         host.autoresizingMask = [.width, .height]
         panel?.contentView = host
@@ -64,9 +86,7 @@ final class NotchWindowController: NSObject {
 
     private func installHoverTracking() {
         guard let content = panel?.contentView else { return }
-        if let trackingArea {
-            content.removeTrackingArea(trackingArea)
-        }
+        if let trackingArea { content.removeTrackingArea(trackingArea) }
         let area = NSTrackingArea(
             rect: .zero,
             options: [.activeAlways, .mouseEnteredAndExited, .inVisibleRect],
@@ -77,90 +97,174 @@ final class NotchWindowController: NSObject {
         trackingArea = area
     }
 
+    // MARK: hover
+
     @objc func mouseEntered(_ event: NSEvent) {
-        hoverExpandTask?.cancel()
-        guard preferences.openOnHover else { return }
-        if isExpanded { return }
-        let delayMs = max(50, preferences.hoverDelayMs)
-        hoverExpandTask = Task { @MainActor in
+        guard preferences.openOnHover, !isExpanded, hoverArmed, !isAnimating else { return }
+        expandTask?.cancel()
+        let delayMs = max(40, preferences.hoverDelayMs)
+        expandTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: UInt64(delayMs) * 1_000_000)
-            guard !Task.isCancelled, preferences.openOnHover, !isExpanded else { return }
-            showExpanded()
+            guard !Task.isCancelled, preferences.openOnHover, hoverArmed, !isExpanded, !isAnimating,
+                  pointerInsidePanel() else { return }
+            showExpanded(fromHover: true)
         }
     }
 
     @objc func mouseExited(_ event: NSEvent) {
-        hoverExpandTask?.cancel()
-        guard preferences.openOnHover, isExpanded else {
-            hoverExpandTask = nil
-            return
-        }
-        let delayMs = max(120, preferences.hoverDelayMs * 0.45)
-        hoverExpandTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: UInt64(delayMs) * 1_000_000)
-            guard !Task.isCancelled, preferences.openOnHover, isExpanded else { return }
-            if isEditingText() { return }
-            // Pointer may have re-entered during the delay.
-            if let panel, NSMouseInRect(NSEvent.mouseLocation, panel.frame, false) { return }
-            showCollapsed()
-        }
+        expandTask?.cancel()
+        expandTask = nil
+        // Left the collapsed pill: allow the next hover to expand. (Collapsing is handled by `watchPointer`.)
+        if !isExpanded, !isAnimating { hoverArmed = true }
     }
 
-    private func isEditingText() -> Bool {
-        guard let responder = panel?.firstResponder else { return false }
-        if responder is NSTextView || responder is NSText || responder is NSTextField { return true }
-        let name = String(describing: type(of: responder))
-        return name.contains("FieldEditor") || name.contains("TextView") || name.contains("TextField")
-    }
-
-    func showCollapsed() {
-        isExpanded = false
-        hoverExpandTask?.cancel()
-        guard let panel else { return }
-        panel.styleMask.insert(.nonactivatingPanel)
-        panel.becomesKeyOnlyIfNeeded = true
-        let frame = screenGeometry.collapsedFrame(
-            followActive: preferences.followActiveDisplay,
-            contentWidth: 180
-        )
-        panel.setFrame(frame, display: true)
-        panel.orderFrontRegardless()
-        if panel.isKeyWindow {
-            panel.resignKey()
-        }
-        installHoverTracking()
-        NotificationCenter.default.post(name: .booNotchExpansionChanged, object: false)
-    }
-
-    func showExpanded() {
-        isExpanded = true
-        hoverExpandTask?.cancel()
-        guard let panel else { return }
-        let frame = screenGeometry.expandedFrame(followActive: preferences.followActiveDisplay)
-        panel.styleMask.remove(.nonactivatingPanel)
-        panel.becomesKeyOnlyIfNeeded = false
-        NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = preferences.reduceMotion ? 0.05 : 0.22
-            ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            panel.animator().setFrame(frame, display: true)
-        } completionHandler: { [weak self] in
-            Task { @MainActor in
-                self?.installHoverTracking()
+    /// While open, one loop owns the collapse decision. Polling the pointer against a single
+    /// region (card + notch strip, with slack) avoids per-view enter/exit events fighting each other.
+    private func watchPointer() {
+        watchTask?.cancel()
+        watchTask = Task { @MainActor in
+            var outsideSince: Date?
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 40_000_000)
+                // A save panel opened from the card would otherwise count as "pointer left" and collapse the notch.
+                guard isExpanded, !isAnimating, !NSApp.windows.contains(where: { $0 is NSSavePanel && $0.isVisible }) else { outsideSince = nil; continue }
+                if pointerInHoverRegion() {
+                    pointerHasEntered = true
+                    outsideSince = nil
+                    continue
+                }
+                guard pointerHasEntered, preferences.openOnHover else { continue }
+                if outsideSince == nil { outsideSince = Date() }
+                let grace = 0.12 // just enough to ride out edge jitter
+                if Date().timeIntervalSince(outsideSince!) >= grace, !isEditingText() {
+                    hoverArmed = false
+                    showCollapsed(fromHover: true)
+                }
             }
         }
-        NSApp.activate(ignoringOtherApps: true)
-        panel.makeKeyAndOrderFront(nil)
+    }
+
+    private func pointerInsidePanel() -> Bool {
+        guard let panel else { return false }
+        return NSMouseInRect(NSEvent.mouseLocation, panel.frame, false)
+    }
+
+    private func pointerInHoverRegion() -> Bool {
+        guard let panel else { return false }
+        let p = NSEvent.mouseLocation
+        let card = panel.frame.insetBy(dx: -10, dy: -10)
+        let strip = screenGeometry
+            .collapsedFrame(followActive: preferences.followActiveDisplay, contentWidth: 180)
+            .insetBy(dx: -10, dy: -10)
+        // Bridge between the notch strip and the card so crossing the gap never counts as leaving.
+        let bridge = NSRect(x: strip.minX, y: card.maxY - 1, width: strip.width, height: max(0, strip.minY - card.maxY + 2))
+        return NSMouseInRect(p, card, false) || NSMouseInRect(p, strip, false) || NSMouseInRect(p, bridge, false)
+    }
+
+    /// True only while the user is actually typing in this panel.
+    private func isEditingText() -> Bool {
+        guard let panel, panel.isKeyWindow, let responder = panel.firstResponder else { return false }
+        return responder is NSText
+    }
+
+    // MARK: expand / collapse
+
+    private func animate(to frame: NSRect, duration: TimeInterval, curve: CAMediaTimingFunction, completion: @escaping @MainActor () -> Void) {
+        guard let panel else { return }
+        isAnimating = true
+        if duration <= 0.02 {
+            panel.setFrame(frame, display: true)
+            isAnimating = false
+            completion()
+            return
+        }
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = duration
+            ctx.timingFunction = curve
+            ctx.allowsImplicitAnimation = true
+            panel.animator().setFrame(frame, display: true)
+        } completionHandler: {
+            Task { @MainActor in completion() }
+        }
+    }
+
+    func showCollapsed(fromHover: Bool = false, animated: Bool = true) {
+        expandTask?.cancel()
+        watchTask?.cancel()
+        guard let panel else { return }
+        let wasExpanded = isExpanded
+        isExpanded = false
+        pointerHasEntered = false
+        if !fromHover { hoverArmed = false }
+        NotificationCenter.default.post(name: .booNotchExpansionChanged, object: false)
+
+        let frame = screenGeometry.collapsedFrame(followActive: preferences.followActiveDisplay, contentWidth: 180)
+        let reduce = preferences.reduceMotion || !animated || !wasExpanded
+        state.fadeDuration = reduce ? 0.01 : 0.16
+        state.expanded = false
         panel.orderFrontRegardless()
-        installHoverTracking()
+        animate(
+            to: frame,
+            duration: reduce ? 0 : 0.30,
+            curve: CAMediaTimingFunction(controlPoints: 0.32, 0.0, 0.18, 1.0)
+        ) { [weak self] in
+            guard let self, !self.isExpanded else { return }
+            self.state.contentMounted = false
+            self.isAnimating = false
+            if panel.isKeyWindow { panel.resignKey() }
+            // Re-arm only once the pointer is truly off the pill.
+            self.hoverArmed = !self.pointerInsidePanel()
+        }
+    }
+
+    func showExpanded(fromHover: Bool = false) {
+        expandTask?.cancel()
+        guard let panel else { return }
+        isExpanded = true
+        hoverArmed = true
+        pointerHasEntered = pointerInsidePanel()
+
+        let frame = screenGeometry.expandedFrame(followActive: preferences.followActiveDisplay)
+        state.expandedSize = frame.size
+        state.contentMounted = true
+        let reduce = preferences.reduceMotion
+        state.fadeDuration = reduce ? 0.01 : 0.26
+        // Mount first, flip next tick: layout settles un-animated, only the fade animates (no "oval" morph).
+        DispatchQueue.main.async { [weak self] in self?.state.expanded = true }
+
+        panel.orderFrontRegardless()
+        animate(
+            to: frame,
+            duration: reduce ? 0 : 0.30,
+            curve: CAMediaTimingFunction(controlPoints: 0.22, 1.0, 0.36, 1.0)
+        ) { [weak self] in
+            self?.isAnimating = false
+        }
+        if !fromHover {
+            NSApp.activate(ignoringOtherApps: true)
+            panel.makeKeyAndOrderFront(nil)
+        }
         NotificationCenter.default.post(name: .booNotchExpansionChanged, object: true)
+        watchPointer()
     }
 
     func toggleExpanded() {
-        if isExpanded { showCollapsed() } else { showExpanded() }
+        if isExpanded {
+            showCollapsed(fromHover: false)
+        } else {
+            showExpanded(fromHover: false)
+        }
     }
 
     func reposition() {
-        if isExpanded { showExpanded() } else { showCollapsed() }
+        guard let panel else { return }
+        if isExpanded {
+            let frame = screenGeometry.expandedFrame(followActive: preferences.followActiveDisplay)
+            state.expandedSize = frame.size
+            panel.setFrame(frame, display: true)
+        } else {
+            panel.setFrame(screenGeometry.collapsedFrame(followActive: preferences.followActiveDisplay, contentWidth: 180), display: true)
+        }
     }
 
     func applySharingPolicy() {

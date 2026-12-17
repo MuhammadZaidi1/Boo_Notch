@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		2B096B2B2D9C67307B375475 /* MusicPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71CE7B5AFE37211CCEC1E6CE /* MusicPlayerView.swift */; };
+		D137790D6C88C8BCFBA81C79 /* NowPlayingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D099C08EABF81D2A1A89284 /* NowPlayingService.swift */; };
 		0006705493FB367C21D11DAB /* AppPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A8D2DFF6C4639D75826BC0 /* AppPreferences.swift */; };
 		069D9B55A48CEC7F54B0875E /* CompanionProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03F696AF9B8CFE7AF4EDE529 /* CompanionProfile.swift */; };
 		0C196ACEFFDE23FC58686D99 /* PersistenceController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9079AE7C94C5620A340F2E9E /* PersistenceController.swift */; };
@@ -98,6 +100,8 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		71CE7B5AFE37211CCEC1E6CE /* MusicPlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicPlayerView.swift; sourceTree = "<group>"; };
+		8D099C08EABF81D2A1A89284 /* NowPlayingService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingService.swift; sourceTree = "<group>"; };
 		03F696AF9B8CFE7AF4EDE529 /* CompanionProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionProfile.swift; sourceTree = "<group>"; };
 		04A9B85E293BD11E3FBF8A90 /* MenuBarStatusController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarStatusController.swift; sourceTree = "<group>"; };
 		06E822464510DCB1FD2D47B4 /* TaskService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskService.swift; sourceTree = "<group>"; };
@@ -183,6 +187,15 @@
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		DAF92A222E4BB1E1D3B954F7 /* Music */ = {
+			isa = PBXGroup;
+			children = (
+				8D099C08EABF81D2A1A89284 /* NowPlayingService.swift */,
+				71CE7B5AFE37211CCEC1E6CE /* MusicPlayerView.swift */,
+			);
+			path = Music;
+			sourceTree = "<group>";
+		};
 		016394CB6FDFB8D1FCFD722C /* Models */ = {
 			isa = PBXGroup;
 			children = (
@@ -349,6 +362,7 @@
 				5DA54A2207E38D3CDC51DEA0 /* Companion */,
 				3D13F1ECF0035B45EFD773BE /* Focus */,
 				85AB6A76FB777C876603529E /* KeepAwake */,
+				DAF92A222E4BB1E1D3B954F7 /* Music */,
 				7D07D378BD5D23BBF0AAEA50 /* Notch */,
 				C535ABDE93DF784A5A5C5AF4 /* Notepad */,
 				D6B953A57283389C558F014D /* Privacy */,
@@ -562,6 +576,8 @@
 				106A9596DA80F6A9F63D1E50 /* CompanionStore.swift in Sources */,
 				C359C858F3BF8C27D57E8111 /* CompanionView.swift in Sources */,
 				C9C7A5B49B00808325BC32C0 /* CursorUsageProvider.swift in Sources */,
+				2B096B2B2D9C67307B375475 /* MusicPlayerView.swift in Sources */,
+				D137790D6C88C8BCFBA81C79 /* NowPlayingService.swift in Sources */,
 				EB5699F0C986FB0159B2B0BF /* DailyNote.swift in Sources */,
 				D908F2E55D3EE9305B70280C /* DependencyContainer.swift in Sources */,
 				548C7B559118C56E4FBF1E75 /* ExpandedNotchView.swift in Sources */,

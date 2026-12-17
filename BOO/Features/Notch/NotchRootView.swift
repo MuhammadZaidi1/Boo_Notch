@@ -26,7 +26,7 @@ private struct NotchStage: View {
                     .animation(state.expanded ? .easeOut(duration: 0.18).delay(0.08) : .easeIn(duration: 0.08), value: state.expanded)
                     .allowsHitTesting(state.expanded)
             } else {
-                CollapsedNotchView()
+                CollapsedNotchView(layout: state)
                     .contentShape(Rectangle())
                     .onTapGesture { container.notchWindowController.showExpanded() }
             }

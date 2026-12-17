@@ -5,17 +5,22 @@ struct ExpandedNotchView: View {
     @EnvironmentObject var companionStore: CompanionStore
     @EnvironmentObject var buddyPass: BuddyPassService
     @State private var showBuddyPass = false
-    @State private var showInsights = false
-    @State private var showKeepAwake = false
+    /// The open tab ("" = main) lives outside the view, so it survives the notch closing and reopening.
+    @AppStorage("boo.notchTab") private var tab = ""
+    private var showInsights: Bool { get { tab == "insights" } nonmutating set { tab = newValue ? "insights" : "" } }
+    private var showKeepAwake: Bool { get { tab == "keepAwake" } nonmutating set { tab = newValue ? "keepAwake" : "" } }
+    private var showMusic: Bool { get { tab == "music" } nonmutating set { tab = newValue ? "music" : "" } }
+    @EnvironmentObject var preferences: AppPreferences
 
     var body: some View {
         ZStack {
             VStack(spacing: 10) {
                 header
-                if showInsights || showKeepAwake {
+                if showInsights || showKeepAwake || (showMusic && preferences.musicEnabled) {
                     GeometryReader { geo in
                         Group {
                             if showInsights { InsightsView() }
+                            else if showMusic { MusicPlayerView() }
                             else { KeepAwakeCardView(keepAwake: container.keepAwakeManager, preferences: container.preferences) }
                         }
                             .frame(height: cardMinHeight(columns: columnCount(for: geo.size.width), height: geo.size.height))
@@ -104,15 +109,24 @@ struct ExpandedNotchView: View {
                     .foregroundStyle(BOOTheme.secondaryText)
             }
             Spacer()
-            Button { showInsights.toggle(); showKeepAwake = false } label: {
+            Button { showInsights.toggle() } label: {
                 Image(systemName: "chart.bar.xaxis")
             }
             .help("Insights")
             .buttonStyle(.plain)
             .foregroundStyle(showInsights ? BOOTheme.accent : BOOTheme.secondaryText)
 
+            if preferences.musicEnabled {
+                Button { showMusic.toggle() } label: {
+                    Image(systemName: "music.note")
+                }
+                .help("Music")
+                .buttonStyle(.plain)
+                .foregroundStyle(showMusic ? BOOTheme.accent : BOOTheme.secondaryText)
+            }
+
             KeepAwakeHeaderButton(keepAwake: container.keepAwakeManager, selected: showKeepAwake) {
-                showKeepAwake.toggle(); showInsights = false
+                showKeepAwake.toggle()
             }
 
             Button { showBuddyPass = true } label: {

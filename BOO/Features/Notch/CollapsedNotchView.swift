@@ -1,19 +1,79 @@
 import SwiftUI
 
+/// What the closed notch can show besides music: the companion, a running timer, or an imminent meeting.
+@MainActor
+enum CollapsedContent {
+    /// Only a timer that has actually been started: running, in a break, or paused after it ran.
+    static func showsTimer(_ t: FocusTimerEngine) -> Bool {
+        switch t.state {
+        case .runningFocus, .timedBreak: return true
+        case .pausedManual: return t.displayElapsed > 0
+        case .idle, .completed: return false
+        }
+    }
+
+    static func timerLabel(_ t: FocusTimerEngine) -> String { t.state == .pausedManual ? "PAUSE" : t.formattedRemaining() }
+
+    static func showsCompanion(_ p: AppPreferences, _ t: FocusTimerEngine) -> Bool { p.showCompanionCollapsed || !showsTimer(t) }
+
+    /// Width of the capsule beside the hardware notch, sized to its content.
+    static func capsuleWidth(timer: FocusTimerEngine, meeting: MeetingStateCoordinator, preferences: AppPreferences) -> CGFloat {
+        func text(_ s: String, _ f: NSFont) -> CGFloat { (s as NSString).size(withAttributes: [.font: f]).width }
+        var w: CGFloat = 28 // horizontal padding
+        var parts = 0
+        if showsCompanion(preferences, timer) { w += 18; parts += 1 }
+        if let m = meeting.collapsedPriorityMeeting {
+            w += text(preferences.showEventTitles ? m.title : "Meeting", .monospacedSystemFont(ofSize: 10, weight: .semibold)) + 40
+            parts += 2
+        } else if showsTimer(timer) {
+            w += text(timerLabel(timer), .monospacedSystemFont(ofSize: 13, weight: .semibold)) + 2
+            parts += 1
+        }
+        return parts == 0 ? 0 : w + CGFloat(parts - 1) * 8
+    }
+}
+
 struct CollapsedNotchView: View {
+    @ObservedObject var layout: NotchState
     @EnvironmentObject var taskService: TaskService
     @EnvironmentObject var focusTimer: FocusTimerEngine
     @EnvironmentObject var companionStore: CompanionStore
     @EnvironmentObject var meeting: MeetingStateCoordinator
     @EnvironmentObject var preferences: AppPreferences
+    @EnvironmentObject var music: NowPlayingService
+
+    private var musicOn: Bool { preferences.musicEnabled && music.showInCollapsed }
 
     var body: some View {
+        if layout.capsuleWidth > 0 {
+            // Notch Mac: the pill sits over the hardware notch (music only); everything else is a capsule to its right.
+            HStack(spacing: 6) {
+                Group { if musicOn { CollapsedMusicView() } else { Color.clear } }.frame(width: layout.pillWidth)
+                pillContent
+                    .padding(.horizontal, 14)
+                    .frame(width: layout.capsuleWidth, height: 26)
+                    .background(Capsule().fill(Color.black))
+                    .frame(maxHeight: .infinity, alignment: .center)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        } else if musicOn {
+            CollapsedMusicView()
+        } else {
+            pillContent
+                // Fixed-width pill: content is centred and only grows as the task text needs room; it truncates at the edge.
+                .padding(.horizontal, 14)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                .background(NotchBlobBackground(bottomRadius: 14))
+        }
+    }
+
+    private var pillContent: some View {
         HStack(spacing: 8) {
-            if preferences.showCompanionCollapsed || !showsTimer {
+            if CollapsedContent.showsCompanion(preferences, focusTimer) {
                 CompanionView(size: 18)
             }
             if let m = meeting.collapsedPriorityMeeting {
-                Text(shortTitle(preferences.showEventTitles ? m.title : "Meeting"))
+                Text(m_title(m))
                     .font(BOOTheme.pixelLabel)
                     .foregroundStyle(BOOTheme.primaryText)
                     .lineLimit(1)
@@ -22,50 +82,15 @@ struct CollapsedNotchView: View {
                         .font(.system(size: 11, weight: .semibold, design: .monospaced))
                         .foregroundStyle(BOOTheme.warning)
                 }
-            } else if showsTimer {
-                Text(timerLabel)
+            } else if CollapsedContent.showsTimer(focusTimer) {
+                Text(CollapsedContent.timerLabel(focusTimer))
                     .font(.system(size: 13, weight: .semibold, design: .monospaced))
                     .foregroundStyle(timerColor)
-                if let task = taskService.openTasks.first {
-                    Text("·")
-                        .foregroundStyle(BOOTheme.secondaryText)
-                    Text(shortTitle(task.title))
-                        .font(BOOTheme.pixelLabel)
-                        .foregroundStyle(BOOTheme.secondaryText)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .layoutPriority(-1)
-                }
             }
         }
-        // Fixed-width pill: content is centred and only grows (leftwards/rightwards) as the task text
-        // needs room; the text is the only flexible part and truncates at the pill edge.
-        .padding(.horizontal, 14)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-        .background(NotchBlobBackground(bottomRadius: 14))
     }
 
-    /// Only a timer that has actually been started: running, in a break, or paused after it ran.
-    private var showsTimer: Bool {
-        switch focusTimer.state {
-        case .runningFocus, .timedBreak: return true
-        case .pausedManual: return focusTimer.displayElapsed > 0
-        case .idle, .completed: return false
-        }
-    }
-
-    private func shortTitle(_ s: String) -> String {
-        s
-    }
-
-    private var timerLabel: String {
-        switch focusTimer.state {
-        case .runningFocus: return focusTimer.formattedRemaining()
-        case .pausedManual: return "PAUSE"
-        case .timedBreak: return focusTimer.formattedRemaining()
-        default: return focusTimer.formattedRemaining()
-        }
-    }
+    private func m_title(_ m: CalendarEventDTO) -> String { preferences.showEventTitles ? m.title : "Meeting" }
 
     private var timerColor: Color {
         switch focusTimer.state {

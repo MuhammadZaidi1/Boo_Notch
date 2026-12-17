@@ -10,6 +10,16 @@ final class NotchState: ObservableObject {
     @Published var contentMounted = false
     var fadeDuration: Double = 0.2
     var expandedSize = CGSize(width: BOOTheme.expandedWidth, height: BOOTheme.expandedHeight)
+    /// Collapsed layout: the pill over the notch, plus (notch Macs) a capsule to the right of it.
+    @Published var pillWidth: CGFloat = 180
+    @Published var capsuleWidth: CGFloat = 0
+}
+
+/// What the closed notch currently shows; supplied by the container, which owns the timer, meeting and music state.
+struct CollapsedSpec {
+    var music = false
+    /// Width of the capsule beside the hardware notch; 0 when there is none (non-notch Macs keep everything in the pill).
+    var capsuleWidth: CGFloat = 0
 }
 
 @MainActor
@@ -33,6 +43,30 @@ final class NotchWindowController: NSObject {
     private var pointerHasEntered = false
 
     var panelWindow: NSPanel? { panel }
+    var collapsedSpec: () -> CollapsedSpec = { CollapsedSpec() }
+    /// Set while the pointer is on the music pill's play/pause button, so reaching for it doesn't open the notch.
+    var suppressHoverExpand = false
+    private let capsuleGap: CGFloat = 6
+
+    /// The closed notch's frame: the pill centred on the notch, extended to the right by the capsule when there is one.
+    private func collapsedRect() -> NSRect {
+        let spec = collapsedSpec()
+        let geo = screenGeometry.primaryGeometry(followActive: preferences.followActiveDisplay)
+        let pill: CGFloat = spec.music ? (geo.hasNotch ? geo.notchWidth + 120 : 240) : (spec.capsuleWidth > 0 ? 0 : 180)
+        var frame = screenGeometry.collapsedFrame(followActive: preferences.followActiveDisplay, contentWidth: pill)
+        let capsule = max(0, spec.capsuleWidth)
+        if state.pillWidth != frame.width { state.pillWidth = frame.width } // polled often: publish only real changes
+        if state.capsuleWidth != capsule { state.capsuleWidth = capsule }
+        if spec.capsuleWidth > 0 { frame.size.width += capsuleGap + spec.capsuleWidth }
+        return frame
+    }
+
+    /// Re-fits the closed notch when what it shows changes (music starts, a timer runs, a meeting appears).
+    func refreshCollapsedLayout() {
+        guard let panel, !isExpanded, !isAnimating else { return }
+        let frame = collapsedRect()
+        if panel.frame != frame { panel.setFrame(frame, display: true) }
+    }
 
     init(
         screenGeometry: ScreenGeometryProvider,
@@ -57,7 +91,7 @@ final class NotchWindowController: NSObject {
             // No .nonactivatingPanel: AppKit ignores toggling it after creation, which left the
             // expanded panel unable to receive keystrokes. A normal panel becomes key on click.
             let panel = KeyablePanel(
-                contentRect: screenGeometry.collapsedFrame(followActive: preferences.followActiveDisplay, contentWidth: 180),
+                contentRect: collapsedRect(),
                 styleMask: [.borderless],
                 backing: .buffered,
                 defer: false
@@ -100,12 +134,12 @@ final class NotchWindowController: NSObject {
     // MARK: hover
 
     @objc func mouseEntered(_ event: NSEvent) {
-        guard preferences.openOnHover, !isExpanded, hoverArmed, !isAnimating else { return }
+        guard preferences.openOnHover, !isExpanded, hoverArmed, !isAnimating, !suppressHoverExpand else { return }
         expandTask?.cancel()
         let delayMs = max(40, preferences.hoverDelayMs)
         expandTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: UInt64(delayMs) * 1_000_000)
-            guard !Task.isCancelled, preferences.openOnHover, hoverArmed, !isExpanded, !isAnimating,
+            guard !Task.isCancelled, preferences.openOnHover, hoverArmed, !isExpanded, !isAnimating, !suppressHoverExpand,
                   pointerInsidePanel() else { return }
             showExpanded(fromHover: true)
         }
@@ -153,8 +187,7 @@ final class NotchWindowController: NSObject {
         guard let panel else { return false }
         let p = NSEvent.mouseLocation
         let card = panel.frame.insetBy(dx: -10, dy: -10)
-        let strip = screenGeometry
-            .collapsedFrame(followActive: preferences.followActiveDisplay, contentWidth: 180)
+        let strip = collapsedRect()
             .insetBy(dx: -10, dy: -10)
         // Bridge between the notch strip and the card so crossing the gap never counts as leaving.
         let bridge = NSRect(x: strip.minX, y: card.maxY - 1, width: strip.width, height: max(0, strip.minY - card.maxY + 2))
@@ -198,7 +231,7 @@ final class NotchWindowController: NSObject {
         if !fromHover { hoverArmed = false }
         NotificationCenter.default.post(name: .booNotchExpansionChanged, object: false)
 
-        let frame = screenGeometry.collapsedFrame(followActive: preferences.followActiveDisplay, contentWidth: 180)
+        let frame = collapsedRect()
         let reduce = preferences.reduceMotion || !animated || !wasExpanded
         state.fadeDuration = reduce ? 0.01 : 0.16
         state.expanded = false
@@ -221,6 +254,7 @@ final class NotchWindowController: NSObject {
         expandTask?.cancel()
         guard let panel else { return }
         isExpanded = true
+        suppressHoverExpand = false
         hoverArmed = true
         pointerHasEntered = pointerInsidePanel()
 
@@ -263,7 +297,7 @@ final class NotchWindowController: NSObject {
             state.expandedSize = frame.size
             panel.setFrame(frame, display: true)
         } else {
-            panel.setFrame(screenGeometry.collapsedFrame(followActive: preferences.followActiveDisplay, contentWidth: 180), display: true)
+            panel.setFrame(collapsedRect(), display: true)
         }
     }
 

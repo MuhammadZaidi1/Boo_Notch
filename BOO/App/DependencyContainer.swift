@@ -100,7 +100,23 @@ final class DependencyContainer: ObservableObject {
     func bootstrap() {
         companionStore.ensureProfile()
         notepadService.ensureToday()
+        notchWindowController.collapsedSpec = { [weak self] in
+            guard let self else { return CollapsedSpec() }
+            let notch = self.screenGeometry.primaryGeometry(followActive: self.preferences.followActiveDisplay).hasNotch
+            let capsule = notch ? CollapsedContent.capsuleWidth(timer: self.focusTimerEngine, meeting: self.meetingStateCoordinator, preferences: self.preferences) : 0
+            return CollapsedSpec(music: self.preferences.musicEnabled && self.nowPlaying.showInCollapsed, capsuleWidth: capsule)
+        }
         notchWindowController.attach(rootView: makeNotchRoot())
+        // Re-fit the closed notch whenever what it shows (music, timer, meeting, companion) changes.
+        Publishers.MergeMany(
+            nowPlaying.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
+            focusTimerEngine.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
+            meetingStateCoordinator.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
+            preferences.objectWillChange.map { _ in () }.eraseToAnyPublisher())
+            .debounce(for: .milliseconds(80), scheduler: RunLoop.main)
+            .sink { [weak self] in self?.notchWindowController.refreshCollapsedLayout() }
+            .store(in: &cancellables)
+        notchWindowController.refreshCollapsedLayout()
         mainWindowController.onWillShow = { [weak self] in
             self?.notchWindowController.showCollapsed()
         }
@@ -111,6 +127,7 @@ final class DependencyContainer: ObservableObject {
         focusTimerEngine.onStateChange = { [weak self] in
             self?.companionStore.syncWithTimer(self?.focusTimerEngine)
             self?.keepAwakeManager.handleFocusState(self?.focusTimerEngine.state ?? .idle)
+            self?.focusSystemSync.handleFocusState(self?.focusTimerEngine.state ?? .idle)
         }
         meetingBlob = MeetingBlobController(meeting: meetingStateCoordinator, companionStore: companionStore, preferences: preferences, screenGeometry: screenGeometry, notchWindow: notchWindowController)
         meetingStateCoordinator.start()
@@ -127,7 +144,6 @@ final class DependencyContainer: ObservableObject {
 
     private func wireCallbacks() {
         hotkeyManager.onToggle = { [weak self] in
-            self?.focusSystemSync.handleFocusState(self?.focusTimerEngine.state ?? .idle)
             self?.notchWindowController.toggleExpanded()
         }
         systemActivityMonitor.onLockOrSleep = { [weak self] in
@@ -149,6 +165,7 @@ final class DependencyContainer: ObservableObject {
                 .environmentObject(usageAggregator)
                 .environmentObject(notepadService)
                 .environmentObject(preferences)
+                .environmentObject(nowPlaying)
                 .modelContainer(persistence.container)
         )
     }

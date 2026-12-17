@@ -10,8 +10,8 @@ final class NotchState: ObservableObject {
     @Published var contentMounted = false
     var fadeDuration: Double = 0.2
     var expandedSize = CGSize(width: BOOTheme.expandedWidth, height: BOOTheme.expandedHeight)
-    /// Collapsed layout: the pill over the notch, plus (notch Macs) a capsule to the right of it.
-    @Published var pillWidth: CGFloat = 180
+    /// Width of the capsule to the right of the notch pill (notch Macs). The pill itself takes whatever the window gives it,
+    /// so the layout always matches the window frame mid-animation instead of jumping to the final size.
     @Published var capsuleWidth: CGFloat = 0
 }
 
@@ -47,6 +47,12 @@ final class NotchWindowController: NSObject {
     /// Set while the pointer is on the music pill's play/pause button, so reaching for it doesn't open the notch.
     var suppressHoverExpand = false
     private let capsuleGap: CGFloat = 6
+    /// Identifies the newest window animation; a superseded animation's completion must not touch state.
+    private var animationToken = 0
+    /// A layout refresh arrived mid-animation; apply it when the animation ends.
+    private var refreshPending = false
+    /// Last closed-notch frame, so the pointer poll never recomputes geometry or text metrics.
+    private var collapsedFrameCache: NSRect?
 
     /// The closed notch's frame: the pill centred on the notch, extended to the right by the capsule when there is one.
     private func collapsedRect() -> NSRect {
@@ -55,24 +61,31 @@ final class NotchWindowController: NSObject {
         let pill: CGFloat = spec.music ? (geo.hasNotch ? geo.notchWidth + 60 : 200) : (spec.capsuleWidth > 0 ? 0 : 180)
         var frame = screenGeometry.collapsedFrame(followActive: preferences.followActiveDisplay, contentWidth: pill)
         let capsule = max(0, spec.capsuleWidth)
-        if state.pillWidth != frame.width { state.pillWidth = frame.width } // polled often: publish only real changes
         if state.capsuleWidth != capsule { state.capsuleWidth = capsule }
         if spec.capsuleWidth > 0 { frame.size.width += capsuleGap + spec.capsuleWidth }
+        collapsedFrameCache = frame
         return frame
     }
 
     /// Re-fits the closed notch when what it shows changes (music starts, a timer runs, a meeting appears).
     func refreshCollapsedLayout() {
-        guard let panel, !isExpanded, !isAnimating else { return }
+        guard let panel, !isExpanded else { return }
+        if isAnimating { refreshPending = true; return } // never fight an expand/collapse; re-fit when it ends
         let frame = collapsedRect()
         guard panel.frame != frame else { return }
         // Grow/shrink smoothly so the pill slides out of / back behind the notch as music starts and stops.
         guard !preferences.reduceMotion, panel.isVisible else { panel.setFrame(frame, display: true); return }
-        NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.28
-            ctx.timingFunction = CAMediaTimingFunction(controlPoints: 0.32, 0.0, 0.18, 1.0)
-            panel.animator().setFrame(frame, display: true)
+        animate(to: frame, duration: 0.28, curve: CAMediaTimingFunction(controlPoints: 0.32, 0.0, 0.18, 1.0)) { [weak self] in
+            self?.isAnimating = false
+            self?.finishAnimation()
         }
+    }
+
+    /// Applies a layout change that arrived while a window animation was running.
+    private func finishAnimation() {
+        guard refreshPending else { return }
+        refreshPending = false
+        refreshCollapsedLayout()
     }
 
     init(
@@ -194,7 +207,7 @@ final class NotchWindowController: NSObject {
         guard let panel else { return false }
         let p = NSEvent.mouseLocation
         let card = panel.frame.insetBy(dx: -10, dy: -10)
-        let strip = collapsedRect()
+        let strip = (collapsedFrameCache ?? panel.frame)
             .insetBy(dx: -10, dy: -10)
         // Bridge between the notch strip and the card so crossing the gap never counts as leaving.
         let bridge = NSRect(x: strip.minX, y: card.maxY - 1, width: strip.width, height: max(0, strip.minY - card.maxY + 2))
@@ -212,6 +225,8 @@ final class NotchWindowController: NSObject {
     private func animate(to frame: NSRect, duration: TimeInterval, curve: CAMediaTimingFunction, completion: @escaping @MainActor () -> Void) {
         guard let panel else { return }
         isAnimating = true
+        animationToken += 1
+        let token = animationToken
         if duration <= 0.02 {
             panel.setFrame(frame, display: true)
             isAnimating = false
@@ -223,8 +238,9 @@ final class NotchWindowController: NSObject {
             ctx.timingFunction = curve
             ctx.allowsImplicitAnimation = true
             panel.animator().setFrame(frame, display: true)
-        } completionHandler: {
-            Task { @MainActor in completion() }
+        } completionHandler: { [weak self] in
+            // A newer expand/collapse replaced this animation: its completion would clear `isAnimating` too early.
+            Task { @MainActor in if self?.animationToken == token { completion() } }
         }
     }
 
@@ -254,6 +270,7 @@ final class NotchWindowController: NSObject {
             if panel.isKeyWindow { panel.resignKey() }
             // Re-arm only once the pointer is truly off the pill.
             self.hoverArmed = !self.pointerInsidePanel()
+            self.finishAnimation()
         }
     }
 
@@ -272,6 +289,8 @@ final class NotchWindowController: NSObject {
         state.fadeDuration = reduce ? 0.01 : 0.26
         // Mount first, flip next tick: layout settles un-animated, only the fade animates (no "oval" morph).
         DispatchQueue.main.async { [weak self] in self?.state.expanded = true }
+        // Build the card now, before the frame animation starts, so mounting it never costs frames mid-animation.
+        hosting?.layoutSubtreeIfNeeded()
 
         panel.orderFrontRegardless()
         animate(

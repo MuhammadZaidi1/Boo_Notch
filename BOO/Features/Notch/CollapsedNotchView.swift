@@ -50,7 +50,7 @@ struct CollapsedNotchView: View {
         if layout.capsuleWidth > 0 {
             // Notch Mac: the pill sits over the hardware notch (music only); everything else is a capsule to its right.
             HStack(spacing: 6) {
-                Group { if musicOn { CollapsedMusicView() } else { Color.clear } }.frame(width: layout.pillWidth)
+                Group { if musicOn { CollapsedMusicView() } else { Color.clear } }.frame(maxWidth: .infinity)
                 pillContent
                     .padding(.horizontal, 14)
                     .frame(width: layout.capsuleWidth, height: 26)

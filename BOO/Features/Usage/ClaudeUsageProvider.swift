@@ -13,7 +13,8 @@ final class ClaudeUsageProvider: UsageProvider {
 
     let connection = CLIConnection(
         cliName: "claude", extraPaths: [NSHomeDirectory() + "/.claude/local/claude"], loginArgs: ["auth", "login"],
-        banner: "Signing in to Claude Code for BOO…", signedIn: { ClaudeUsageProvider.isSignedIn($0) })
+        banner: "Signing in to Claude Code for BOO…", installURL: URL(string: "https://claude.com/product/claude-code"),
+        hasCredentials: { ClaudeUsageProvider.hasCredentials() }, signedIn: { ClaudeUsageProvider.isSignedIn($0) })
 
     init() { Self.removeLegacyStatusLine() }
 
@@ -41,11 +42,30 @@ final class ClaudeUsageProvider: UsageProvider {
         return CLITools.run("/usr/bin/security", ["find-generic-password", "-s", "Claude Code-credentials"])?.status == 0
     }
 
+    /// Claude Code's credentials file (`$CLAUDE_CONFIG_DIR` or `~/.claude`), then its login-keychain item.
+    private nonisolated static var credentialsFile: URL {
+        let dir = ProcessInfo.processInfo.environment["CLAUDE_CONFIG_DIR"].flatMap { $0.isEmpty ? nil : $0 } ?? NSHomeDirectory() + "/.claude"
+        return URL(fileURLWithPath: dir).appendingPathComponent(".credentials.json")
+    }
+
+    private nonisolated static func oauth(from data: Data) -> [String: Any]? {
+        ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["claudeAiOauth"] as? [String: Any]
+    }
+
+    /// Signed in without asking anyone: the file holds a subscription login, or the keychain item exists (no -w, so no prompt).
+    nonisolated static func hasCredentials() -> Bool {
+        if let d = try? Data(contentsOf: credentialsFile), oauth(from: d)?["accessToken"] is String { return true }
+        return CLITools.run("/usr/bin/security", ["find-generic-password", "-s", "Claude Code-credentials"])?.status == 0
+    }
+
     private nonisolated static func keychainToken() -> String? {
         ClaudeCredentialReader.shared.accessToken {
-            guard let r = CLITools.run("/usr/bin/security", ["find-generic-password", "-s", "Claude Code-credentials", "-w"]), r.status == 0,
-                  let oauth = ((try? JSONSerialization.jsonObject(with: r.out)) as? [String: Any])?["claudeAiOauth"] as? [String: Any],
-                  let token = oauth["accessToken"] as? String else { return nil }
+            var payload = try? Data(contentsOf: credentialsFile)
+            if payload.flatMap({ oauth(from: $0) }) == nil {
+                guard let r = CLITools.run("/usr/bin/security", ["find-generic-password", "-s", "Claude Code-credentials", "-w"]), r.status == 0 else { return nil }
+                payload = r.out
+            }
+            guard let payload, let oauth = oauth(from: payload), let token = oauth["accessToken"] as? String else { return nil }
             let exp = (oauth["expiresAt"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue / 1000) }
             if let exp, exp <= Date() { return nil }
             return (token, exp)

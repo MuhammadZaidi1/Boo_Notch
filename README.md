@@ -59,6 +59,17 @@ Boo Notch never invents a percentage. If a provider does not report a value, the
 - Option to keep it awake only during a focus session.
 - **Limitation:** closing the lid still puts an Apple Silicon Mac to sleep unless it is in clamshell mode (power and usually an external display). Boo Notch cannot override that.
 
+### Do Not Disturb during focus
+- Turn on **Turn on Do Not Disturb during focus** in **Settings → Focus** (on by default). When a focus session starts, Boo turns on Do Not Disturb on your Mac. When the session ends, is paused, or is cancelled, Boo turns it off again.
+- **iPhone:** Boo cannot reach your iPhone directly. Turn on **Share across devices** for Do Not Disturb, on the Mac and on the iPhone (Settings → Focus → Do Not Disturb). Then the iPhone follows the Mac. Settings has a button that opens the Mac's Focus pane.
+- **Your own Do Not Disturb is safe.** If Do Not Disturb was already on when a session started, Boo leaves it on and does not turn it off at the end.
+
+**Why Boo needs two shortcuts.** macOS has no public API that lets an app turn Focus on or off. The only supported route is the Shortcuts app's **Set Focus** action. So Boo writes two small shortcuts for you, **BOO DND On** and **BOO DND Off**, signs them with Apple's `shortcuts sign` tool, and opens them. Each opens in Shortcuts with an **Add** button. Click **Add** once for each. Boo asks you once, and it does not open them again on its own. If you delete them, press **Set up shortcuts** in Settings to add them back.
+
+**What Boo reads.** To know whether Do Not Disturb was already on, Boo reads your Focus status (on or off only; it cannot see which Focus you use). macOS asks for permission once. Boo never reads your notifications.
+
+**Limits.** Boo can't tell which Focus you have on, only that one is on. The Shortcuts actions are documented by Apple only in part, so if a future macOS changes them, the shortcuts may need to be re-added with **Set up shortcuts**.
+
 ### Privacy
 - Tasks, notes, focus history, Buddy Pass data and cached calendar details are stored on your Mac.
 - Calendar links, OAuth tokens and API keys are stored in the macOS Keychain.
@@ -152,6 +163,7 @@ Boo Notch asks for permission only when a feature needs it.
 | Reminders (Full Access) | Show your lists and mark reminders complete |
 | Notifications (optional) | Meeting and focus alerts |
 | Accessibility (optional) | Global hotkey when Boo Notch is not focused |
+| Focus status (optional) | Check whether Do Not Disturb was already on before a focus session |
 
 If Reminders access gets stuck, open **Settings → Reminders** and use **Reset permission & ask again**. That clears only Boo Notch's own Reminders entry.
 

@@ -1,15 +1,25 @@
 import AppKit
+import SwiftUI
 
 @MainActor
 final class MenuBarStatusController: NSObject {
     private var statusItem: NSStatusItem?
     private let onToggleNotch: () -> Void
     private let onOpenSettings: () -> Void
+    private let usage: () -> [UsageSnapshot]
+    private var look: CompanionLook = .boo
 
-    init(onToggleNotch: @escaping () -> Void, onOpenSettings: @escaping () -> Void) {
+    init(usage: @escaping () -> [UsageSnapshot], onToggleNotch: @escaping () -> Void, onOpenSettings: @escaping () -> Void) {
+        self.usage = usage
         self.onToggleNotch = onToggleNotch
         self.onOpenSettings = onOpenSettings
         super.init()
+    }
+
+    /// Static render of the same companion the notch animates, so the two never drift apart.
+    func updateIcon(look: CompanionLook) {
+        self.look = look
+        statusItem?.button?.image = BOOIcon.image(size: 18, look: look)
     }
 
     func setVisible(_ visible: Bool) {
@@ -17,8 +27,7 @@ final class MenuBarStatusController: NSObject {
             guard statusItem == nil else { return }
             let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
             if let button = item.button {
-                button.image = BOOIcon.image(size: 18)
-                button.image?.isTemplate = false
+                button.image = BOOIcon.image(size: 18, look: look)
                 button.imagePosition = .imageOnly
                 button.toolTip = "BOO"
                 button.target = self
@@ -46,6 +55,16 @@ final class MenuBarStatusController: NSObject {
 
     private func showMenu() {
         let menu = NSMenu()
+        let snaps = usage()
+        for snap in snaps {
+            let item = NSMenuItem()
+            let host = NSHostingView(rootView: UsageSectionView(snap: snap).padding(.horizontal, 14).padding(.vertical, 8).frame(width: 260, alignment: .leading))
+            host.frame = NSRect(origin: .zero, size: host.fittingSize)
+            item.view = host
+            menu.addItem(item)
+            menu.addItem(.separator())
+        }
+        if !snaps.isEmpty { menu.addItem(makeItem("Usage Details…", #selector(openSettings))) }
         menu.addItem(makeItem("Toggle Notch", #selector(toggleNotch)))
         menu.addItem(makeItem("Settings…", #selector(openSettings)))
         menu.addItem(.separator())

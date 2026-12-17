@@ -35,22 +35,13 @@ enum BOOTheme {
 }
 
 /// The one BOO glyph, drawn at any size; used by both the menu bar item and the notch header.
+/// The notch companion, drawn once as a static image for the menu bar (same `CompanionFace` as the notch).
+@MainActor
 enum BOOIcon {
-    static func image(size: CGFloat) -> NSImage {
-        let image = NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
-            let k = rect.width / 18
-            NSGraphicsContext.current?.cgContext.scaleBy(x: k, y: k)
-            let inset = NSRect(x: 1, y: 1, width: 16, height: 16)
-            NSColor(calibratedRed: 0.55, green: 0.5, blue: 0.78, alpha: 1).setFill()
-            NSBezierPath(roundedRect: inset, xRadius: 4, yRadius: 4).fill()
-            NSColor.black.withAlphaComponent(0.75).setFill()
-            let eyeY = inset.midY + 1
-            NSBezierPath(ovalIn: NSRect(x: inset.minX + 4, y: eyeY, width: 2.5, height: 3.5)).fill()
-            NSBezierPath(ovalIn: NSRect(x: inset.maxX - 6.5, y: eyeY, width: 2.5, height: 3.5)).fill()
-            NSBezierPath(ovalIn: NSRect(x: inset.midX - 2, y: inset.minY + 3.5, width: 4, height: 2)).fill()
-            return true
-        }
-        image.isTemplate = false
-        return image
+    static func image(size: CGFloat, look: CompanionLook = .boo) -> NSImage {
+        let r = ImageRenderer(content: CompanionFace(look: look, size: size * 0.86, blinks: false).frame(width: size, height: size))
+        r.scale = 3
+        guard let cg = r.cgImage else { return NSImage(size: NSSize(width: size, height: size)) }
+        return NSImage(cgImage: cg, size: NSSize(width: size, height: size))
     }
 }

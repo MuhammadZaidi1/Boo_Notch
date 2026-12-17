@@ -31,6 +31,7 @@ final class DependencyContainer: ObservableObject {
     let keepAwakeManager: KeepAwakeManager
     let analytics: AnonymousAnalyticsManager
     private(set) var menuBarStatus: MenuBarStatusController!
+    private var cancellables = Set<AnyCancellable>()
 
     private init() {
         persistence = PersistenceController()
@@ -63,7 +64,7 @@ final class DependencyContainer: ObservableObject {
             buddyPass: buddyPassService,
             preferences: preferences
         )
-        usageAggregator = UsageAggregator(keychain: keychain, preferences: preferences)
+        usageAggregator = UsageAggregator(preferences: preferences)
         keepAwakeManager = KeepAwakeManager(preferences: preferences)
 
         notchWindowController = NotchWindowController(
@@ -74,6 +75,7 @@ final class DependencyContainer: ObservableObject {
         mainWindowController = MainApplicationWindowController()
         hotkeyManager = HotkeyManager(preferences: preferences)
         menuBarStatus = MenuBarStatusController(
+            usage: { [weak self] in self?.usageAggregator.visibleSnapshots() ?? [] },
             onToggleNotch: { [weak self] in self?.notchWindowController.toggleExpanded() },
             onOpenSettings: { [weak self] in self?.mainWindowController.show() }
         )
@@ -90,11 +92,17 @@ final class DependencyContainer: ObservableObject {
         }
         mainWindowController.attach(rootView: makeSettingsRoot())
         menuBarStatus.setVisible(preferences.showMenuBarIcon)
+        syncMenuBarIcon()
+        companionStore.objectWillChange.receive(on: RunLoop.main).sink { [weak self] in self?.syncMenuBarIcon() }.store(in: &cancellables)
         focusTimerEngine.onStateChange = { [weak self] in
             self?.companionStore.syncWithTimer(self?.focusTimerEngine)
             self?.keepAwakeManager.handleFocusState(self?.focusTimerEngine.state ?? .idle)
         }
         meetingStateCoordinator.start()
+    }
+
+    private func syncMenuBarIcon() {
+        menuBarStatus.updateIcon(look: CompanionLook(rawValue: companionStore.profile?.appearanceID ?? "") ?? .boo)
     }
 
     func setMenuBarIconVisible(_ visible: Bool) {

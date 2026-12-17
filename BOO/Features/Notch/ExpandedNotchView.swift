@@ -80,7 +80,7 @@ struct ExpandedNotchView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Image(nsImage: BOOIcon.image(size: 28)).resizable().frame(width: 28, height: 28)
+            CompanionView(size: 28) // same animated companion as the collapsed notch
             VStack(alignment: .leading, spacing: 1) {
                 Text(companionStore.profile?.name ?? "BOO")
                     .font(.system(size: 13, weight: .bold))

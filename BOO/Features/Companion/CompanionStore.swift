@@ -36,6 +36,7 @@ final class CompanionStore: ObservableObject {
     func setAppearance(_ id: String) {
         profile?.appearanceID = id
         save()
+        objectWillChange.send()
     }
 
     func setMood(_ mood: CompanionMood) {
@@ -47,6 +48,7 @@ final class CompanionStore: ObservableObject {
     func setOutfit(_ outfit: HolidayOutfit) {
         profile?.outfit = outfit
         save()
+        objectWillChange.send()
     }
 
     func quietHunger(for minutes: Int) {

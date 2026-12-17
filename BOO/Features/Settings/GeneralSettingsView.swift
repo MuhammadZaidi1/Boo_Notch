@@ -23,6 +23,9 @@ struct GeneralSettingsView: View {
                 Toggle("Show companion when collapsed", isOn: $preferences.showCompanionCollapsed)
                 Text("Shows your buddy in the closed notch. Hover it (or the notch) to open, when “Open notch on hover” is on.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Toggle("Show music player in the notch", isOn: $preferences.musicEnabled)
+                Text("Shows what’s playing in Spotify or Music: waves in the closed notch, and a player with lyrics when open. Lyrics come from lrclib.net, which only receives the song and artist.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Toggle("Open notch on hover", isOn: $preferences.openOnHover)
                 if preferences.openOnHover {
                     Slider(value: $preferences.hoverDelayMs, in: 0...600, step: 25) {

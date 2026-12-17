@@ -91,7 +91,7 @@ final class ScreenGeometryProvider {
         // Slightly wider than the housing / synthetic notch so the capsule edges read clearly.
         let clearance: CGFloat = geo.hasNotch ? 10 : 0
         let width = max(contentWidth, notch.width + clearance * 2)
-        let height = notch.height
+        let height = notch.height - 3 // a touch shorter so the notch sits less over the app below
         let x = notch.midX - width / 2
         // Flush with the very top of the screen (menu bar / camera row).
         let y = geo.screen.frame.maxY - height

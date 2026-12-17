@@ -27,12 +27,17 @@ private struct NotchStage: View {
                     .allowsHitTesting(state.expanded)
             } else {
                 CollapsedNotchView()
-                    .contentShape(Capsule())
+                    .contentShape(Rectangle())
                     .onTapGesture { container.notchWindowController.showExpanded() }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .transaction { $0.animation = nil }
-        .clipShape(RoundedRectangle(cornerRadius: BOOTheme.panelCorner, style: .continuous))
+        .clipShape(UnevenRoundedRectangle(
+            topLeadingRadius: state.contentMounted ? BOOTheme.panelCorner : 0,
+            bottomLeadingRadius: BOOTheme.panelCorner,
+            bottomTrailingRadius: BOOTheme.panelCorner,
+            topTrailingRadius: state.contentMounted ? BOOTheme.panelCorner : 0,
+            style: .continuous))
     }
 }

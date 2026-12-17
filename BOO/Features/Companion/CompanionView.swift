@@ -205,12 +205,6 @@ struct CompanionView: View {
         ZStack {
             CompanionFace(look: look, size: size, mouthColor: mouthColor, outfit: companionStore.profile?.outfit ?? .none)
                 .saturation(restful ? 0.65 : 1)
-            if companionStore.profile?.mood == .meeting {
-                Image(systemName: "headset")
-                    .font(.system(size: size * 0.35))
-                    .foregroundStyle(.white)
-                    .offset(x: size * 0.28, y: -size * 0.28)
-            }
         }
         .help(moodHelp)
     }

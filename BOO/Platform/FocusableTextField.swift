@@ -41,8 +41,12 @@ struct FocusableTextField: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: FirstMouseTextField, context: Context) {
-        if nsView.stringValue != text, nsView.currentEditor() == nil {
-            nsView.stringValue = text
+        if nsView.stringValue != text {
+            if let editor = nsView.currentEditor() {
+                if text.isEmpty { editor.string = "" } // a programmatic reset must clear a field that is being edited
+            } else {
+                nsView.stringValue = text
+            }
         }
         context.coordinator.parent = self
     }

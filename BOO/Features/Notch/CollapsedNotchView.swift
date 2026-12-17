@@ -9,7 +9,7 @@ struct CollapsedNotchView: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            if preferences.showCompanionCollapsed {
+            if preferences.showCompanionCollapsed || !showsTimer {
                 CompanionView(size: 18)
             }
             if let m = meeting.collapsedPriorityMeeting {
@@ -17,10 +17,12 @@ struct CollapsedNotchView: View {
                     .font(BOOTheme.pixelLabel)
                     .foregroundStyle(BOOTheme.primaryText)
                     .lineLimit(1)
-                Text(meetingSubtitle)
-                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(BOOTheme.warning)
-            } else {
+                TimelineView(.periodic(from: .now, by: 10)) { ctx in
+                    Text(meetingSubtitle(m, now: ctx.date))
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(BOOTheme.warning)
+                }
+            } else if showsTimer {
                 Text(timerLabel)
                     .font(.system(size: 13, weight: .semibold, design: .monospaced))
                     .foregroundStyle(timerColor)
@@ -40,12 +42,16 @@ struct CollapsedNotchView: View {
         // needs room; the text is the only flexible part and truncates at the pill edge.
         .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-        .background(
-            Capsule()
-                .fill(BOOTheme.panelBackground.opacity(0.94))
-                .overlay(Capsule().stroke(BOOTheme.panelBorder, lineWidth: 1))
-        )
-        .padding(2)
+        .background(NotchBlobBackground(bottomRadius: 14))
+    }
+
+    /// Only a timer that has actually been started: running, in a break, or paused after it ran.
+    private var showsTimer: Bool {
+        switch focusTimer.state {
+        case .runningFocus, .timedBreak: return true
+        case .pausedManual: return focusTimer.displayElapsed > 0
+        case .idle, .completed: return false
+        }
     }
 
     private func shortTitle(_ s: String) -> String {
@@ -69,12 +75,8 @@ struct CollapsedNotchView: View {
         }
     }
 
-    private var meetingSubtitle: String {
-        switch meeting.uiState {
-        case .onCall: return "CALL"
-        case .starting: return "NOW"
-        case .upcoming(_, let minutes): return minutes > 0 ? "\(minutes)m" : "NOW"
-        case .none: return ""
-        }
+    private func meetingSubtitle(_ m: CalendarEventDTO, now: Date) -> String {
+        let secs = m.startAt.timeIntervalSince(now)
+        return secs <= 0 ? "NOW" : "\(max(1, Int((secs / 60).rounded(.up))))m"
     }
 }

@@ -30,10 +30,22 @@ private struct RemindersSettingsBody: View {
                         }
                     } else if reminders.status != "connected" {
                         Button("Allow Reminders access") {
-                            Task { _ = await reminders.requestAccess(); reminders.loadLists() }
+                            Task { _ = await reminders.requestAccess(); await reminders.reload(listIDs: preferences.enabledReminderListIDs) }
                         }
                     }
-                    Button("Check again") { Task { await reminders.reload(listIDs: preferences.enabledReminderListIDs) } }
+                    if !reminders.diagnostics.isEmpty { Text(reminders.diagnostics).font(.caption.monospaced()).foregroundStyle(.secondary) }
+                    HStack {
+                        Button("Check again") { Task { await reminders.reload(listIDs: preferences.enabledReminderListIDs) } }
+                        if reminders.status != "connected" || reminders.errorMessage != nil {
+                            Button("Reset permission & ask again") {
+                                Task { await reminders.resetPermissionAndAsk(); reminders.loadLists() }
+                            }
+                        }
+                    }
+                    if reminders.status != "connected" {
+                        Text("Still not working after allowing it? Each reinstall of this unsigned build looks like a new app to macOS, so an older “Allow” can go stale. “Reset permission & ask again” clears only BOO’s Reminders entry and shows the prompt again — choose Allow Full Access. If no prompt appears, quit and reopen BOO once.")
+                            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
                     Text("To see reminders from your iPhone: turn on iCloud → Reminders on both devices (same Apple ID). Lists marked “iCloud” sync; “On My Mac” lists stay local. Changes appear here when BOO is opened or within moments of syncing.")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }

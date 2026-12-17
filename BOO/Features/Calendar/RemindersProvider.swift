@@ -1,5 +1,6 @@
 import Foundation
 import EventKit
+import AppKit
 
 struct ReminderRow: Identifiable, Equatable {
     let id: String
@@ -11,16 +12,34 @@ struct ReminderRow: Identifiable, Equatable {
 
 @MainActor
 final class RemindersProvider: ObservableObject {
-    private let store = EKEventStore()
+    /// Replaced with a fresh store once access is granted: a store created before the grant can keep
+    /// returning no sources/lists for its whole lifetime.
+    private var store = EKEventStore()
+    private var wasConnected = false
+    private var lastListIDs: [String] = []
+    private var changeObserver: Any?
+    @Published private(set) var diagnostics = ""
     @Published var status: String = "notDetermined"
     @Published var lists: [EKCalendar] = []
     @Published private(set) var items: [ReminderRow] = []
     @Published private(set) var errorMessage: String?
 
+    init() {
+        // iCloud/iPhone edits arrive as EKEventStoreChanged.
+        changeObserver = NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.status == "connected" else { return }
+                await self.reload(listIDs: self.lastListIDs)
+            }
+        }
+    }
+
     /// Incomplete reminders plus ones completed today, so a check can be undone.
     func reload(listIDs: [String]) async {
+        lastListIDs = listIDs
         refreshStatus()
-        guard status == "connected" else { items = []; return }
+        guard status == "connected" else { items = []; lists = []; wasConnected = false; diagnostics = "Access: \(status)"; return }
+        if !wasConnected { store = EKEventStore(); wasConnected = true }
         store.refreshSourcesIfNecessary() // pull the latest iCloud changes (e.g. made on iPhone)
         lists = store.calendars(for: .reminder)
         let cals = lists.filter { listIDs.isEmpty || listIDs.contains($0.calendarIdentifier) }
@@ -38,7 +57,10 @@ final class RemindersProvider: ObservableObject {
             }
         }
         items = rows.sorted { $0.created < $1.created }
-        errorMessage = nil
+        errorMessage = lists.isEmpty
+            ? "Access is granted, but macOS returned no Reminders lists. Turn on iCloud → Reminders (System Settings → Apple Account → iCloud), open the Reminders app once, then press Check again."
+            : nil
+        diagnostics = "\(lists.count) list\(lists.count == 1 ? "" : "s"), \(items.count) reminder\(items.count == 1 ? "" : "s") · checked \(Date().formatted(date: .omitted, time: .standard))"
     }
 
     func setCompleted(id: String, _ done: Bool, listIDs: [String]) async {
@@ -76,21 +98,42 @@ final class RemindersProvider: ObservableObject {
         }
     }
 
+    /// Asks macOS only while the decision is still open; a recorded answer is never re-requested.
     func requestAccess() async -> Bool {
+        refreshStatus()
+        if status == "connected" { return true }
+        guard status == "notDetermined" else { return false }
+        NSApp.activate(ignoringOtherApps: true) // an accessory app's prompt can otherwise stay hidden
         do {
             let ok = try await store.requestFullAccessToReminders()
             refreshStatus()
-            if ok { lists = store.calendars(for: .reminder) }
+            if ok { store = EKEventStore(); wasConnected = true; lists = store.calendars(for: .reminder) }
             return ok
         } catch {
             refreshStatus()
+            errorMessage = "macOS couldn’t show or record the Reminders prompt: \(error.localizedDescription)"
             return false
         }
+    }
+
+    /// Clears BOO's own Reminders decision (tccutil, this bundle only) so macOS asks again. Needed after a
+    /// reinstall: ad-hoc signed builds get a new identity each time, which can leave a stale entry behind.
+    func resetPermissionAndAsk() async {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+        p.arguments = ["reset", "Reminders", Bundle.main.bundleIdentifier ?? "app.boo.companion"]
+        try? p.run()
+        p.waitUntilExit()
+        store = EKEventStore()
+        wasConnected = false
+        _ = await requestAccess()
+        await reload(listIDs: lastListIDs)
     }
 
     func loadLists() {
         refreshStatus()
         guard status == "connected" else { return }
+        if !wasConnected { store = EKEventStore(); wasConnected = true }
         lists = store.calendars(for: .reminder)
     }
 

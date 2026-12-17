@@ -250,6 +250,7 @@
 		3D13F1ECF0035B45EFD773BE /* Focus */ = {
 			isa = PBXGroup;
 			children = (
+				1B1DCEECE0C49CE990EE1C53 /* FocusSystemSync.swift */,
 				8CEC2BCA09C624C412C26860 /* FocusTimerEngine.swift */,
 				1B877CF7744FC2AAE8E9D0B2 /* FocusTimerView.swift */,
 			);
@@ -264,7 +265,6 @@
 				38E54B910ED34911856652AB /* CompanionStore.swift */,
 				F04161E57D0314B2111F5E40 /* CompanionView.swift */,
 			);
-				1B1DCEECE0C49CE990EE1C53 /* FocusSystemSync.swift */,
 			path = Companion;
 			sourceTree = "<group>";
 		};

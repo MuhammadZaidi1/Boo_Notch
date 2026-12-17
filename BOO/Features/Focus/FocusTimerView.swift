@@ -20,18 +20,18 @@ struct FocusCardView: View {
 
             Spacer(minLength: 0)
             Text(focusTimer.formattedRemaining())
-                .font(.system(size: 30, weight: .medium, design: .monospaced))
+                .font(.system(size: 26, weight: .medium, design: .monospaced))
                 .foregroundStyle(Color.white)
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
             Spacer(minLength: 0)
 
-            HStack(spacing: 14) {
+            HStack(spacing: 8) {
                 Button(action: primaryAction) {
                     Label(primaryTitle, systemImage: primaryIcon)
-                        .font(.system(size: 11, weight: .semibold))
-                        .padding(.horizontal, 14)
-                        .frame(height: 28)
+                        .font(.system(size: 10, weight: .semibold))
+                        .padding(.horizontal, 10)
+                        .frame(height: 22)
                         .background(Capsule().fill(Color.white.opacity(0.92)))
                         .foregroundStyle(Color.black.opacity(0.8))
                         .contentShape(Capsule())
@@ -41,7 +41,7 @@ struct FocusCardView: View {
 
                 Button { focusTimer.reset(confirmLoss: true) } label: {
                     Image(systemName: "arrow.counterclockwise")
-                        .frame(width: 28, height: 28)
+                        .frame(width: 22, height: 22)
                         .background(Circle().fill(Color.white.opacity(0.16)))
                         .contentShape(Circle())
                 }
@@ -55,8 +55,8 @@ struct FocusCardView: View {
                     companionStore.setMood(.timedBreak)
                 } label: {
                     Text("Break").font(BOOTheme.pixelLabel)
-                        .padding(.horizontal, 12)
-                        .frame(height: 28)
+                        .padding(.horizontal, 9)
+                        .frame(height: 22)
                         .background(Capsule().fill(Color.white.opacity(0.16)))
                         .contentShape(Capsule())
                 }

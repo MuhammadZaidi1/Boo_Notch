@@ -51,6 +51,7 @@ struct FilesView: View {
                         HStack(spacing: 10) { ForEach(shelf.items, id: \.self) { FileChip(url: $0) } }
                     }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .padding(14)
             }
         }

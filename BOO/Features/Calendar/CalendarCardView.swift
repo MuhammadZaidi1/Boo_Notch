@@ -13,14 +13,14 @@ struct CalendarCardView: View {
     private var cal: Calendar { .current }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 3) {
             header
             weekdayRow
             grid
             Divider().overlay(BOOTheme.ink.opacity(0.18))
             agenda
         }
-        .padding(12)
+        .padding(10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(RoundedRectangle(cornerRadius: BOOTheme.cardCorner).fill(BOOTheme.calendarCard))
         .foregroundStyle(BOOTheme.ink)
@@ -109,9 +109,9 @@ struct CalendarCardView: View {
     private var grid: some View {
         let marks = eventDays
         let cols = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
-        return LazyVGrid(columns: cols, spacing: 1) {
+        return LazyVGrid(columns: cols, spacing: 0) {
             ForEach(Array(days.enumerated()), id: \.offset) { _, day in
-                if let day { dayCell(day, hasEvents: marks.contains(day)) } else { Color.clear.frame(height: 24) }
+                if let day { dayCell(day, hasEvents: marks.contains(day)) } else { Color.clear.frame(height: 17) }
             }
         }
     }
@@ -124,18 +124,18 @@ struct CalendarCardView: View {
         } label: {
             ZStack {
                 if isToday {
-                    Circle().fill(BOOTheme.ink).frame(width: 22, height: 22)
+                    Circle().fill(BOOTheme.ink).frame(width: 17, height: 17)
                 } else if isSelected {
-                    Circle().strokeBorder(BOOTheme.ink, lineWidth: 1.5).frame(width: 22, height: 22)
+                    Circle().strokeBorder(BOOTheme.ink, lineWidth: 1.5).frame(width: 17, height: 17)
                 }
                 Text("\(cal.component(.day, from: day))")
-                    .font(.system(size: 11, weight: isToday || isSelected ? .bold : .medium))
+                    .font(.system(size: 10, weight: isToday || isSelected ? .bold : .medium))
                     .foregroundStyle(isToday ? Color.white : BOOTheme.ink)
                 if hasEvents {
-                    Circle().fill(isToday ? Color.white : BOOTheme.ink).frame(width: 3, height: 3).offset(y: 8.5)
+                    Circle().fill(isToday ? Color.white : BOOTheme.ink).frame(width: 3, height: 3).offset(y: 6.5)
                 }
             }
-            .frame(maxWidth: .infinity).frame(height: 24)
+            .frame(maxWidth: .infinity).frame(height: 17)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

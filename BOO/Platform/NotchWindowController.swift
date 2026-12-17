@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import Combine
 
 /// Drives the SwiftUI side of the expand/collapse animation.
 @MainActor
@@ -29,6 +30,8 @@ final class NotchWindowController: NSObject {
     private let screenCapturePrivacy: ScreenCapturePrivacyManager
     private var panel: NSPanel?
     private var hosting: NSHostingView<AnyView>?
+    /// Holds the SwiftUI view; its layer carries the reveal mask.
+    private var container: NSView?
     private(set) var isExpanded = false
     let state = NotchState()
     private var displayObserver: NSObjectProtocol?
@@ -53,18 +56,31 @@ final class NotchWindowController: NSObject {
     private var refreshPending = false
     /// Last closed-notch frame, so the pointer poll never recomputes geometry or text metrics.
     private var collapsedFrameCache: NSRect?
+    private var widthObserver: AnyCancellable?
+    private var dragMonitor: Any?
 
     /// The closed notch's frame: the pill centred on the notch, extended to the right by the capsule when there is one.
     private func collapsedRect() -> NSRect {
         let spec = collapsedSpec()
         let geo = screenGeometry.primaryGeometry(followActive: preferences.followActiveDisplay)
-        let pill: CGFloat = spec.music ? (geo.hasNotch ? geo.notchWidth + 76 : 200) : (spec.capsuleWidth > 0 ? 0 : 180)
+        let pill: CGFloat = spec.music ? (geo.hasNotch ? geo.notchWidth + preferences.notchPillExtra : preferences.plainPillWidth) : (spec.capsuleWidth > 0 ? 0 : 180)
         var frame = screenGeometry.collapsedFrame(followActive: preferences.followActiveDisplay, contentWidth: pill)
         let capsule = max(0, spec.capsuleWidth)
         if state.capsuleWidth != capsule { state.capsuleWidth = capsule }
         if spec.capsuleWidth > 0 { frame.size.width += capsuleGap + spec.capsuleWidth }
         collapsedFrameCache = frame
         return frame
+    }
+
+    private func openForFileDrag() {
+        guard !isExpanded, !isAnimating, preferences.isOn(.files), panel != nil,
+              NSPasteboard(name: .drag).canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) else { return }
+        let p = NSEvent.mouseLocation
+        let c = collapsedFrameCache ?? collapsedRect()
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(p) }), p.y > screen.frame.maxY - 90,
+              abs(p.x - c.midX) < c.width / 2 + 70 else { return }
+        UserDefaults.standard.set("files", forKey: "boo.notchTab")
+        showExpanded(fromHover: true)
     }
 
     /// Re-fits the closed notch when what it shows changes (music starts, a timer runs, a meeting appears).
@@ -104,6 +120,14 @@ final class NotchWindowController: NSObject {
         ) { [weak self] _ in
             Task { @MainActor in self?.reposition() }
         }
+        // macOS opens Mission Control when a drag touches the top screen edge, which is where the pill sits. Open the
+        // Files tab while the drag is still a little below the edge, so the drop lands in the card instead.
+        dragMonitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDragged) { [weak self] _ in
+            Task { @MainActor in self?.openForFileDrag() }
+        }
+        // Width sliders in Settings take effect live.
+        widthObserver = preferences.$notchPillExtra.combineLatest(preferences.$plainPillWidth).dropFirst()
+            .sink { [weak self] _ in DispatchQueue.main.async { self?.refreshCollapsedLayout() } }
     }
 
     func attach(rootView: AnyView) {
@@ -130,9 +154,13 @@ final class NotchWindowController: NSObject {
         }
         let host = NSHostingView(rootView: rootView)
         host.sizingOptions = [] // the window animates its own size; never let content pin it
-        host.frame = panel!.contentView!.bounds
+        let box = MaskContainer(frame: panel!.contentView!.bounds)
+        box.wantsLayer = true
+        host.frame = box.bounds
         host.autoresizingMask = [.width, .height]
-        panel?.contentView = host
+        box.addSubview(host)
+        panel?.contentView = box
+        container = box
         hosting = host
         installHoverTracking()
         applySharingPolicy()
@@ -244,6 +272,77 @@ final class NotchWindowController: NSObject {
         }
     }
 
+    // MARK: reveal mask
+    //
+    // Opening and closing never resize the window frame frame-by-frame (that re-lays-out the content on the main
+    // thread every step, which is what stuttered). The window jumps once to a frame that holds both shapes, and a
+    // Core Animation mask on its layer grows from the pill to the card on the render server, where main-thread work
+    // cannot drop frames. Content is anchored to the window's bottom edge, so changing the window's height never
+    // moves it.
+
+    private let maskLayer: CAShapeLayer = {
+        let l = CAShapeLayer()
+        l.fillColor = NSColor.black.cgColor
+        return l
+    }()
+
+    /// A rounded notch shape with the same element structure for any radii, so Core Animation can interpolate two of them.
+    private func notchPath(_ r: CGRect, top: CGFloat, bottom: CGFloat) -> CGPath {
+        let k: CGFloat = 0.5523
+        let t = min(top, r.width / 2, r.height / 2), b = min(bottom, r.width / 2, r.height / 2)
+        let (x0, x1, y0, y1) = (r.minX, r.maxX, r.minY, r.maxY)
+        let p = CGMutablePath()
+        p.move(to: CGPoint(x: x0 + b, y: y0))
+        p.addLine(to: CGPoint(x: x1 - b, y: y0))
+        p.addCurve(to: CGPoint(x: x1, y: y0 + b), control1: CGPoint(x: x1 - b + k * b, y: y0), control2: CGPoint(x: x1, y: y0 + b - k * b))
+        p.addLine(to: CGPoint(x: x1, y: y1 - t))
+        p.addCurve(to: CGPoint(x: x1 - t, y: y1), control1: CGPoint(x: x1, y: y1 - t + k * t), control2: CGPoint(x: x1 - t + k * t, y: y1))
+        p.addLine(to: CGPoint(x: x0 + t, y: y1))
+        p.addCurve(to: CGPoint(x: x0, y: y1 - t), control1: CGPoint(x: x0 + t - k * t, y: y1), control2: CGPoint(x: x0, y: y1 - t + k * t))
+        p.addLine(to: CGPoint(x: x0, y: y0 + b))
+        p.addCurve(to: CGPoint(x: x0 + b, y: y0), control1: CGPoint(x: x0, y: y0 + b - k * b), control2: CGPoint(x: x0 + b - k * b, y: y0))
+        p.closeSubpath()
+        return p
+    }
+
+    /// `frame` in the coordinates of a window whose frame is `window`.
+    private func inWindow(_ frame: NSRect, _ window: NSRect) -> CGRect {
+        CGRect(x: frame.minX - window.minX, y: frame.minY - window.minY, width: frame.width, height: frame.height)
+    }
+
+    private func expandedPath(_ e: NSRect, _ u: NSRect) -> CGPath { notchPath(inWindow(e, u), top: BOOTheme.panelCorner, bottom: BOOTheme.panelCorner) }
+    private func collapsedPath(_ c: NSRect, _ u: NSRect) -> CGPath { notchPath(inWindow(c, u), top: 0, bottom: BOOTheme.panelCorner) }
+
+    /// Starts the mask at `path` if it isn't installed yet.
+    private func installMask(_ path: CGPath) {
+        guard let layer = container?.layer, layer.mask == nil else { return }
+        maskLayer.path = path
+        maskLayer.frame = layer.bounds
+        layer.mask = maskLayer
+    }
+
+    /// Animates the mask to `path`, continuing from wherever an interrupted animation was. Only the newest call completes.
+    private func reveal(to path: CGPath, duration: TimeInterval, curve: CAMediaTimingFunction, completion: @escaping @MainActor () -> Void) {
+        isAnimating = true
+        animationToken += 1
+        let token = animationToken
+        let from = maskLayer.presentation()?.path ?? maskLayer.path
+        maskLayer.removeAnimation(forKey: "reveal")
+        maskLayer.path = path
+        guard duration > 0.02, let from else { isAnimating = false; completion(); return }
+        CATransaction.begin()
+        CATransaction.setCompletionBlock { [weak self] in
+            Task { @MainActor in if self?.animationToken == token { completion() } }
+        }
+        let a = CABasicAnimation(keyPath: "path")
+        a.fromValue = from
+        a.toValue = path
+        a.duration = duration
+        a.timingFunction = curve
+        maskLayer.add(a, forKey: "reveal")
+        CATransaction.commit()
+    }
+
     func showCollapsed(fromHover: Bool = false, animated: Bool = true) {
         expandTask?.cancel()
         watchTask?.cancel()
@@ -254,34 +353,36 @@ final class NotchWindowController: NSObject {
         if !fromHover { hoverArmed = false }
         NotificationCenter.default.post(name: .booNotchExpansionChanged, object: false)
 
-        let frame = collapsedRect()
+        let c = collapsedRect()
         let reduce = preferences.reduceMotion || !animated || !wasExpanded
         state.fadeDuration = reduce ? 0.01 : 0.16
         state.expanded = false
         panel.orderFrontRegardless()
-        let shrink = { [weak self] in
-            self?.animate(
-                to: frame,
-                duration: reduce ? 0 : 0.22,
-                curve: CAMediaTimingFunction(controlPoints: 0.4, 0.0, 0.2, 1.0)
-            ) { [weak self] in
-                guard let self, !self.isExpanded else { return }
-                self.state.contentMounted = false
-                self.isAnimating = false
-                if panel.isKeyWindow { panel.resignKey() }
-                // Re-arm only once the pointer is truly off the pill.
-                self.hoverArmed = !self.pointerInsidePanel()
-                self.finishAnimation()
-            }
+        let finish: @MainActor () -> Void = { [weak self] in
+            guard let self, !self.isExpanded else { return }
+            self.container?.layer?.mask = nil
+            panel.setFrame(c, display: true)
+            self.state.contentMounted = false
+            self.isAnimating = false
+            if panel.isKeyWindow { panel.resignKey() }
+            // Re-arm only once the pointer is truly off the pill.
+            self.hoverArmed = !self.pointerInsidePanel()
+            self.finishAnimation()
         }
-        if reduce { shrink(); return }
-        // Content fades out first, then the black shape shrinks back into the notch.
+        if reduce { animationToken += 1; finish(); return }
+
+        // The window must hold both shapes while the mask shrinks; content is bottom-anchored, so this doesn't move it.
+        let e = screenGeometry.expandedFrame(followActive: preferences.followActiveDisplay)
+        let u = e.union(c)
+        installMask(expandedPath(e, u))
+        if panel.frame != u { panel.setFrame(u, display: true) }
         isAnimating = true
         animationToken += 1
         let token = animationToken
+        // Content fades out first, then the black shape shrinks back into the notch.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) { [weak self] in
             guard let self, self.animationToken == token, !self.isExpanded else { return } // a newer expand/collapse took over
-            shrink()
+            self.reveal(to: self.collapsedPath(c, u), duration: 0.22, curve: CAMediaTimingFunction(controlPoints: 0.4, 0.0, 0.2, 1.0), completion: finish)
         }
     }
 
@@ -293,23 +394,34 @@ final class NotchWindowController: NSObject {
         hoverArmed = true
         pointerHasEntered = pointerInsidePanel()
 
-        let frame = screenGeometry.expandedFrame(followActive: preferences.followActiveDisplay)
-        state.expandedSize = frame.size
-        state.contentMounted = true
+        let e = screenGeometry.expandedFrame(followActive: preferences.followActiveDisplay)
+        let c = collapsedRect()
+        let u = e.union(c)
+        state.expandedSize = e.size
         let reduce = preferences.reduceMotion
         state.fadeDuration = reduce ? 0.01 : 0.16
-        // Mount first, flip next tick: layout settles un-animated, only the fade animates (no "oval" morph).
-        DispatchQueue.main.async { [weak self] in self?.state.expanded = true }
-        // Build the card now, before the frame animation starts, so mounting it never costs frames mid-animation.
+        // Start as exactly the pill's shape, then mount the card underneath the mask: the window can grow invisibly.
+        installMask(collapsedPath(c, u))
+        state.contentMounted = true
+        if panel.frame != u { panel.setFrame(u, display: true) }
+        // Build and draw the card NOW, hidden behind the pill-shaped mask. The mask animation only starts on the next
+        // turn: its clock begins when it is added, so heavy mounting after that would eat the first frames of the motion.
         hosting?.layoutSubtreeIfNeeded()
-
+        panel.displayIfNeeded()
+        CATransaction.flush()
         panel.orderFrontRegardless()
-        animate(
-            to: frame,
-            duration: reduce ? 0 : 0.24,
-            curve: CAMediaTimingFunction(controlPoints: 0.16, 1.0, 0.3, 1.0)
-        ) { [weak self] in
-            self?.isAnimating = false
+        isAnimating = true
+        animationToken += 1
+        let token = animationToken
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.animationToken == token, self.isExpanded else { return } // collapsed again in the meantime
+            self.state.expanded = true // starts the content fade
+            self.reveal(to: self.expandedPath(e, u), duration: reduce ? 0 : 0.24, curve: CAMediaTimingFunction(controlPoints: 0.16, 1.0, 0.3, 1.0)) { [weak self] in
+                guard let self else { return }
+                // Drop the transparent strip above the card so the menu bar underneath stays clickable.
+                if self.isExpanded, panel.frame != e { panel.setFrame(e, display: true) }
+                self.isAnimating = false
+            }
         }
         if !fromHover {
             NSApp.activate(ignoringOtherApps: true)
@@ -333,6 +445,7 @@ final class NotchWindowController: NSObject {
             let frame = screenGeometry.expandedFrame(followActive: preferences.followActiveDisplay)
             state.expandedSize = frame.size
             panel.setFrame(frame, display: true)
+            maskLayer.frame = CGRect(origin: .zero, size: frame.size)
         } else {
             panel.setFrame(collapsedRect(), display: true)
         }
@@ -352,6 +465,17 @@ final class NotchWindowController: NSObject {
             panel.alphaValue = 1
             panel.ignoresMouseEvents = false
         }
+    }
+}
+
+/// Keeps the reveal mask the same size as the window whenever the window is resized.
+final class MaskContainer: NSView {
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        layer?.mask?.frame = CGRect(origin: .zero, size: newSize)
+        CATransaction.commit()
     }
 }
 

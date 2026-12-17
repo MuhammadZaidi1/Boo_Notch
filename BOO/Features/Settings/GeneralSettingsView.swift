@@ -47,6 +47,15 @@ struct GeneralSettingsView: View {
                         Label { Text(t.title) } icon: { Image(systemName: "circle.fill").foregroundStyle(t.color) }.tag(t.rawValue)
                     }
                 }
+                LabeledContent("Music pill width (notch Macs)") {
+                    Slider(value: $preferences.notchPillExtra, in: 20...160, step: 4)
+                        .frame(width: 180)
+                }
+                LabeledContent("Music pill width (no notch)") {
+                    Slider(value: $preferences.plainPillWidth, in: 140...320, step: 4)
+                        .frame(width: 180)
+                }
+                Button("Reset pill width") { preferences.notchPillExtra = 76; preferences.plainPillWidth = 200 }
                 Toggle("Reduce motion", isOn: $preferences.reduceMotion)
                 Toggle("Sound effects", isOn: $preferences.soundEffects)
                 if preferences.soundEffects {

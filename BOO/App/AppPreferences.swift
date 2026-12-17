@@ -24,6 +24,14 @@ final class AppPreferences: ObservableObject {
             NSApp.setActivationPolicy(showDockIcon ? .regular : .accessory)
         }
     }
+    /// How far the music pill extends past each side of the hardware notch (pt).
+    @Published var notchPillExtra: Double {
+        didSet { defaults.set(notchPillExtra, forKey: Keys.notchPillExtra) }
+    }
+    /// Width of the music pill on Macs without a notch (pt).
+    @Published var plainPillWidth: Double {
+        didSet { defaults.set(plainPillWidth, forKey: Keys.plainPillWidth) }
+    }
     @Published var reduceMotion: Bool {
         didSet { defaults.set(reduceMotion, forKey: Keys.reduceMotion) }
     }
@@ -145,6 +153,8 @@ final class AppPreferences: ObservableObject {
         static let followActiveDisplay = "boo.followActiveDisplay"
         static let showDockIcon = "boo.showDockIcon"
         static let reduceMotion = "boo.reduceMotion"
+        static let notchPillExtra = "boo.notchPillExtra"
+        static let plainPillWidth = "boo.plainPillWidth"
         static let soundEffects = "boo.soundEffects"
         static let taskDoneSound = "boo.taskDoneSound"
         static let timerDoneSound = "boo.timerDoneSound"
@@ -188,6 +198,8 @@ final class AppPreferences: ObservableObject {
         followActiveDisplay = d.object(forKey: Keys.followActiveDisplay) as? Bool ?? false
         showDockIcon = d.object(forKey: Keys.showDockIcon) as? Bool ?? true
         reduceMotion = d.object(forKey: Keys.reduceMotion) as? Bool ?? false
+        notchPillExtra = d.object(forKey: Keys.notchPillExtra) as? Double ?? 76
+        plainPillWidth = d.object(forKey: Keys.plainPillWidth) as? Double ?? 200
         soundEffects = d.object(forKey: Keys.soundEffects) as? Bool ?? true
         taskDoneSound = d.string(forKey: Keys.taskDoneSound) ?? "Pop"
         timerDoneSound = d.string(forKey: Keys.timerDoneSound) ?? "Glass"

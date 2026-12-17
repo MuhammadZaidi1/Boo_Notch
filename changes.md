@@ -79,6 +79,16 @@ Reference: `Screen Recording 2026-12-18 at 3.11.51 AM.mov` (shape grows first, t
 - Fixed my own test `testCompletedTaskLingersThreeSecondsWhenHidden`: it let the in-memory store be freed early and crashed the test host (test bug, not an app bug). 22 tests.
 - Known, not changed: calendar feed secrets are read from the keychain when the app starts, so every freshly built (ad-hoc signed) copy asks for the keychain password once.
 
+## 13. Round 4: GPU-masked animation, pill width settings, files drag, timer, card fit
+- **Animation** (`NotchWindowController.swift`, `NotchRootView.swift`): the window no longer resizes every frame during open/close (that re-laid-out the whole card on the main thread each step, which is what still felt choppy). The window jumps once to a frame that holds both the pill and the card, and a Core Animation shape mask on its layer grows from the pill's shape to the card's (and back) on the render server. Open: the card is built and drawn behind the pill-shaped mask first, the mask animation starts on the next turn, content fades in 0.10 s after the shape starts moving. Close: content fades out (0.09 s), then the mask shrinks into the pill (0.22 s). The card is anchored to the window's bottom edge so it never moves while the window changes height. An interrupted animation continues from where it was.
+- Checked on a screen recording of this build: the open now spans about 10 frames with the content appearing as the shape grows. Not verified: a measured 60 FPS number, a Mac without a notch.
+- **Pill width settings** (`AppPreferences.swift`, `GeneralSettingsView.swift`): two sliders in General. "Music pill width (notch Macs)" = how far the pill extends past the notch (20–160 pt, default 76, i.e. today's width); "Music pill width (no notch)" = 140–320 pt, default 200 (today's). They apply live; "Reset pill width" restores both. The non-notch slider was not tried on a non-notch Mac.
+- **Files tab**: dropped files now start at the top-left of the shelf instead of the vertical middle (`FilesView.swift`).
+- **Dragging toward the notch** (`NotchWindowController.swift`): macOS opens Mission Control when a drag touches the top screen edge. BOO now opens the Files tab as soon as a file drag comes within about 90 pt of the top and 70 pt of the pill's sides, so the drop lands in the card before the edge is reached. macOS's own edge gesture cannot be switched off by an app: if you push the drag all the way to the top edge it can still trigger. Not tested with a real drag.
+- **Timer card** (`FocusTimerView.swift`): Start / reset / Break buttons 28 → 22 pt high, smaller text and padding, time 30 → 26 pt.
+- **Cards cut off** (`CalendarCardView.swift`): the calendar was taller than the shorter card, so its top was clipped. Day rows 24 → 17 pt, tighter padding. Checked on captures with and without Reminders: Tasks, Pomodoro, Reminders, Notepad and Calendar all fit.
+- Tests: 22 pass.
+
 ## Tests
 - New: `testFeatureTogglesAndPresets` in `UsageAndCalendarTests.swift`. All 21 unit tests pass.
 

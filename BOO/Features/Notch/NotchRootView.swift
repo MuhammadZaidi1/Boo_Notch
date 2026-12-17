@@ -17,7 +17,9 @@ private struct NotchStage: View {
     @EnvironmentObject var container: DependencyContainer
 
     var body: some View {
-        ZStack(alignment: .top) {
+        // Content is anchored to the window's bottom edge while the card is mounted: the window gains or loses a
+        // transparent strip above it during open/close, and the card must not move when that happens.
+        ZStack(alignment: state.contentMounted ? .bottom : .top) {
             if state.contentMounted {
                 BOOTheme.panelBackground
                 ExpandedNotchView()
@@ -38,13 +40,13 @@ private struct NotchStage: View {
                         })) { _ in false }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: state.contentMounted ? .bottom : .top)
         .transaction { $0.animation = nil }
         .clipShape(UnevenRoundedRectangle(
-            topLeadingRadius: state.contentMounted ? BOOTheme.panelCorner : 0,
+            topLeadingRadius: 0,
             bottomLeadingRadius: BOOTheme.panelCorner,
             bottomTrailingRadius: BOOTheme.panelCorner,
-            topTrailingRadius: state.contentMounted ? BOOTheme.panelCorner : 0,
+            topTrailingRadius: 0,
             style: .continuous))
     }
 }

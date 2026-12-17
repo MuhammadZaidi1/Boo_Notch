@@ -33,7 +33,7 @@
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>BOO reads your calendars to show upcoming meetings in the notch. It never creates, edits, or deletes events.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>BOO shows selected Reminders as linked tasks and can mark them complete when you finish them in BOO.</string>
+	<string>BOO shows your Reminders in the notch, lets you add new ones, and marks them complete when you check them off.</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>BOO may use Apple Events for limited system integrations you enable.</string>
 	<key>NSUserNotificationsUsageDescription</key>

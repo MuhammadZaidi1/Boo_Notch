@@ -23,6 +23,8 @@
 		4907DE4E700F97451CD0C692 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E60BF7EBDC2A8301ACA8733 /* AppDelegate.swift */; };
 		4A27D37CE1E99E2FD653C422 /* TaskServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24BF3491E8E343C54450DFD9 /* TaskServiceTests.swift */; };
 		548C7B559118C56E4FBF1E75 /* ExpandedNotchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08190AE466D6EF146D9EC2C5 /* ExpandedNotchView.swift */; };
+		C15FDFF909AA16C1FF92C2E4 /* InsightsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B3B3C8C1979339D9D0A7F0 /* InsightsView.swift */; };
+		8D66F3EF80C8AB61284F06F4 /* KeepAwakeCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ACFBD0CE25D2D2865DCFA24 /* KeepAwakeCardView.swift */; };
 		5A31333B9879EC3AED3B4FEB /* ClaudeUsageProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAD65086EFC090545A9C5318 /* ClaudeUsageProvider.swift */; };
 		5A4824C0B7604F56322CBE9E /* UsageAndCalendarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F77AA20FC75048F9FC5F5C1 /* UsageAndCalendarTests.swift */; };
 		5AA50ABC2B09CAE676852219 /* PrivacySettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A272FB2B4D1137D54212FD52 /* PrivacySettingsView.swift */; };
@@ -48,6 +50,7 @@
 		953F9476521F7CA9B4798E9A /* NotificationPermissionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5E382A61C73AFC3E19848F7 /* NotificationPermissionManager.swift */; };
 		987C29DCC378A7C16FD21D17 /* NotepadService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 259A0EC57AFB5A51320F35CD /* NotepadService.swift */; };
 		9A540CEEB429E4B6D9A7B4F4 /* HotkeyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA7E5FB7F7DBB70D1B14F0B4 /* HotkeyManager.swift */; };
+		C218E710DC5A3C471AA95DF5 /* BOOSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D0B5001CC2A60CFEBD1E326 /* BOOSound.swift */; };
 		9F2E9A3AD159F31CC6EA99E7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 834F0982F5AC0F7FCD8DC9B6 /* Assets.xcassets */; };
 		9F4B62B5C2E0D49B91C71054 /* TaskService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06E822464510DCB1FD2D47B4 /* TaskService.swift */; };
 		A04A7C71C239FE99E6596379 /* NotepadCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B634566E5A668DAECC4F1A08 /* NotepadCardView.swift */; };
@@ -66,6 +69,8 @@
 		C81F9EE9F5386C507BDDF3F7 /* KeepAwakeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 783005AEF0E7555729174DC0 /* KeepAwakeManager.swift */; };
 		C842D2EA2552C17366491AF5 /* GeneralSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF444A819658C7697B1A5FD5 /* GeneralSettingsView.swift */; };
 		C93C13E77CEC0758081B8BCC /* MeetingStateCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 177847FB77CE219D01474832 /* MeetingStateCoordinator.swift */; };
+		577D38DFB847BDF2E9E04756 /* MeetingBlobController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36A2DED94F1C5EDB4C1B0907 /* MeetingBlobController.swift */; };
+		AF1E8D17BF7B88EBBFEDF89C /* MeetingProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F06772234A70C27FC04C5F9 /* MeetingProvider.swift */; };
 		C9C7A5B49B00808325BC32C0 /* CursorUsageProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C6FF8E1F8720AE9A707954B /* CursorUsageProvider.swift */; };
 		CDAC12B4CF04218DCE4B1F0E /* CalendarCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B902A198E789D7750368AC06 /* CalendarCardView.swift */; };
 		CE28A07B0A47B5322E0FA27D /* TaskListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2E9E5AE87BF779CF28DE9B6 /* TaskListView.swift */; };
@@ -97,10 +102,14 @@
 		06E822464510DCB1FD2D47B4 /* TaskService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskService.swift; sourceTree = "<group>"; };
 		0710FCE860B7140FE2E45206 /* BOO.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BOO.entitlements; sourceTree = "<group>"; };
 		08190AE466D6EF146D9EC2C5 /* ExpandedNotchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpandedNotchView.swift; sourceTree = "<group>"; };
+		F5B3B3C8C1979339D9D0A7F0 /* InsightsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsView.swift; sourceTree = "<group>"; };
+		6ACFBD0CE25D2D2865DCFA24 /* KeepAwakeCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeepAwakeCardView.swift; sourceTree = "<group>"; };
 		0E60BF7EBDC2A8301ACA8733 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		0EB87CBB7F9809F4DB650D7B /* TasksSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksSettingsView.swift; sourceTree = "<group>"; };
 		1360CEB68113ECA8FBCB5EF4 /* TaskItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskItem.swift; sourceTree = "<group>"; };
 		177847FB77CE219D01474832 /* MeetingStateCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingStateCoordinator.swift; sourceTree = "<group>"; };
+		36A2DED94F1C5EDB4C1B0907 /* MeetingBlobController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingBlobController.swift; sourceTree = "<group>"; };
+		2F06772234A70C27FC04C5F9 /* MeetingProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingProvider.swift; sourceTree = "<group>"; };
 		1B877CF7744FC2AAE8E9D0B2 /* FocusTimerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusTimerView.swift; sourceTree = "<group>"; };
 		1D52E2B99FDA34F302BC8546 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		21CD25FE9F8CC465F3B133E6 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
@@ -167,6 +176,7 @@
 		F04161E57D0314B2111F5E40 /* CompanionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionView.swift; sourceTree = "<group>"; };
 		F9DE684A20C4E61BD35DF515 /* CachedCalendarEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CachedCalendarEvent.swift; sourceTree = "<group>"; };
 		FA7E5FB7F7DBB70D1B14F0B4 /* HotkeyManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotkeyManager.swift; sourceTree = "<group>"; };
+		9D0B5001CC2A60CFEBD1E326 /* BOOSound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BOOSound.swift; sourceTree = "<group>"; };
 		FEFE4F9B8BC1FA9160DAD43D /* FocusSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusSettingsView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -256,6 +266,8 @@
 			children = (
 				C3E7A7ECD446D25CDAC26AE8 /* CollapsedNotchView.swift */,
 				08190AE466D6EF146D9EC2C5 /* ExpandedNotchView.swift */,
+				F5B3B3C8C1979339D9D0A7F0 /* InsightsView.swift */,
+				6ACFBD0CE25D2D2865DCFA24 /* KeepAwakeCardView.swift */,
 				40D585DC6487060A641747E0 /* NotchRootView.swift */,
 				877EA1DEF5AD608A982F01BA /* NotchState.swift */,
 			);
@@ -312,6 +324,7 @@
 			children = (
 				BF84C9D9877610A5AB6A4AB6 /* FocusableTextField.swift */,
 				FA7E5FB7F7DBB70D1B14F0B4 /* HotkeyManager.swift */,
+				9D0B5001CC2A60CFEBD1E326 /* BOOSound.swift */,
 				21CD25FE9F8CC465F3B133E6 /* KeychainStore.swift */,
 				2C71E44DEBE4626B915FBAC0 /* LoginItemManager.swift */,
 				CC8DF14085F4E6F21AE4C0A6 /* MainApplicationWindowController.swift */,
@@ -424,6 +437,8 @@
 				DCE4B2AF1C94EEDA25C55126 /* CalendarSyncService.swift */,
 				720F6373A8A6F8A38A22850C /* ICalendarFeedProvider.swift */,
 				177847FB77CE219D01474832 /* MeetingStateCoordinator.swift */,
+				36A2DED94F1C5EDB4C1B0907 /* MeetingBlobController.swift */,
+				2F06772234A70C27FC04C5F9 /* MeetingProvider.swift */,
 				B6D12AFBA75B8EFEA0475572 /* RemindersProvider.swift */,
 			);
 			path = Calendar;
@@ -547,6 +562,8 @@
 				EB5699F0C986FB0159B2B0BF /* DailyNote.swift in Sources */,
 				D908F2E55D3EE9305B70280C /* DependencyContainer.swift in Sources */,
 				548C7B559118C56E4FBF1E75 /* ExpandedNotchView.swift in Sources */,
+				C15FDFF909AA16C1FF92C2E4 /* InsightsView.swift in Sources */,
+				8D66F3EF80C8AB61284F06F4 /* KeepAwakeCardView.swift in Sources */,
 				7CBE1F168F7AE4C5C9676269 /* FocusSessionRecord.swift in Sources */,
 				5C8D0F8FBEA5A50955B51B97 /* FocusSettingsView.swift in Sources */,
 				A77BE56774D81B0F0B4E0C0B /* FocusTimerEngine.swift in Sources */,
@@ -554,6 +571,7 @@
 				7440C49C93F6FDECB7E2B1D5 /* FocusableTextField.swift in Sources */,
 				C842D2EA2552C17366491AF5 /* GeneralSettingsView.swift in Sources */,
 				9A540CEEB429E4B6D9A7B4F4 /* HotkeyManager.swift in Sources */,
+				C218E710DC5A3C471AA95DF5 /* BOOSound.swift in Sources */,
 				8BC6AC9B4322D5B7E3376D4B /* ICalendarFeedProvider.swift in Sources */,
 				C81F9EE9F5386C507BDDF3F7 /* KeepAwakeManager.swift in Sources */,
 				829F47F5DECF18AF57FB365B /* KeepAwakeSettingsView.swift in Sources */,
@@ -563,6 +581,8 @@
 				85379D92FF88A02A2CB944DA /* MainApplicationWindowController.swift in Sources */,
 				2C1CD2BAC76B93D62641ED5D /* MeetingAttendanceRecord.swift in Sources */,
 				C93C13E77CEC0758081B8BCC /* MeetingStateCoordinator.swift in Sources */,
+				577D38DFB847BDF2E9E04756 /* MeetingBlobController.swift in Sources */,
+				AF1E8D17BF7B88EBBFEDF89C /* MeetingProvider.swift in Sources */,
 				8359BA6FB7F9DC5189401698 /* MenuBarStatusController.swift in Sources */,
 				B4AF0D4BDAA31303D92EDE27 /* NotchRootView.swift in Sources */,
 				25B97A010019AB1B10ACD83A /* NotchState.swift in Sources */,

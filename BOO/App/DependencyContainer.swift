@@ -31,6 +31,7 @@ final class DependencyContainer: ObservableObject {
     let keepAwakeManager: KeepAwakeManager
     let focusSystemSync: FocusSystemSync
     let nowPlaying: NowPlayingService
+    let fileShelf = FileShelfService()
     private(set) var meetingBlob: MeetingBlobController!
     let analytics: AnonymousAnalyticsManager
     private(set) var menuBarStatus: MenuBarStatusController!
@@ -166,6 +167,7 @@ final class DependencyContainer: ObservableObject {
                 .environmentObject(notepadService)
                 .environmentObject(preferences)
                 .environmentObject(nowPlaying)
+                .environmentObject(fileShelf)
                 .modelContainer(persistence.container)
         )
     }

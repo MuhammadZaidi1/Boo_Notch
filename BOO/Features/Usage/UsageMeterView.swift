@@ -5,7 +5,7 @@ struct UsageMeterStrip: View {
     @EnvironmentObject var preferences: AppPreferences
 
     private var enabled: [UsageSnapshot] {
-        usage.visibleSnapshots()
+        preferences.isOn(.usageMeters) ? usage.visibleSnapshots() : []
     }
 
     var body: some View {

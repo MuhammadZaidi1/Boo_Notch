@@ -30,7 +30,7 @@ final class CalendarSyncService: ObservableObject {
         self.reminders = RemindersProvider()
         feedSlots = ics.configuredSlots
         // Keep the calendar live without a manual refresh.
-        refreshTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+        refreshTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.refreshIfAuthorized() }
         }
         // Changes made on another device (iPhone, Google, iCloud) land in the store as this notification.
@@ -52,7 +52,7 @@ final class CalendarSyncService: ObservableObject {
     }
 
     func refreshIfAuthorized() async {
-        guard !isRefreshing else { return }
+        guard preferences.isOn(.calendar), !isRefreshing else { return }
         isRefreshing = true
         defer { isRefreshing = false }
         let (from, to) = range

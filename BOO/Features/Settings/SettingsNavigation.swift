@@ -2,6 +2,7 @@ import Foundation
 
 enum SettingsSection: String, CaseIterable, Identifiable {
     case general = "General"
+    case features = "Features"
     case focus = "Focus"
     case tasks = "Tasks"
     case calendar = "Calendar"
@@ -19,6 +20,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .general: return "gearshape"
+        case .features: return "switch.2"
         case .focus: return "timer"
         case .tasks: return "checklist"
         case .calendar: return "calendar"

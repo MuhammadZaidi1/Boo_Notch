@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		30123870AB692C384A7ADB02 /* Feature.swift in Sources */ = {isa = PBXBuildFile; fileRef = 512037B71EB34BC44451B1AF /* Feature.swift */; };
+		471C9BE113CA8692683D7E21 /* FileShelfService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CB6EF639B55D8A8E4832642 /* FileShelfService.swift */; };
+		C47A15B9B520FAC9469CB2A3 /* FilesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCC4363B869D18122BBBC33B /* FilesView.swift */; };
 		2B096B2B2D9C67307B375475 /* MusicPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71CE7B5AFE37211CCEC1E6CE /* MusicPlayerView.swift */; };
 		D137790D6C88C8BCFBA81C79 /* NowPlayingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D099C08EABF81D2A1A89284 /* NowPlayingService.swift */; };
 		0006705493FB367C21D11DAB /* AppPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A8D2DFF6C4639D75826BC0 /* AppPreferences.swift */; };
@@ -100,6 +103,9 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		512037B71EB34BC44451B1AF /* Feature.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Feature.swift; sourceTree = "<group>"; };
+		2CB6EF639B55D8A8E4832642 /* FileShelfService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileShelfService.swift; sourceTree = "<group>"; };
+		FCC4363B869D18122BBBC33B /* FilesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilesView.swift; sourceTree = "<group>"; };
 		71CE7B5AFE37211CCEC1E6CE /* MusicPlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicPlayerView.swift; sourceTree = "<group>"; };
 		8D099C08EABF81D2A1A89284 /* NowPlayingService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingService.swift; sourceTree = "<group>"; };
 		03F696AF9B8CFE7AF4EDE529 /* CompanionProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionProfile.swift; sourceTree = "<group>"; };
@@ -187,6 +193,15 @@
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		7E2F65222FE9430C1ED89DB5 /* Files */ = {
+			isa = PBXGroup;
+			children = (
+				2CB6EF639B55D8A8E4832642 /* FileShelfService.swift */,
+				FCC4363B869D18122BBBC33B /* FilesView.swift */,
+			);
+			path = Files;
+			sourceTree = "<group>";
+		};
 		DAF92A222E4BB1E1D3B954F7 /* Music */ = {
 			isa = PBXGroup;
 			children = (
@@ -298,6 +313,7 @@
 				69470447F941384FE4E6EBB0 /* CompanionSettingsView.swift */,
 				FEFE4F9B8BC1FA9160DAD43D /* FocusSettingsView.swift */,
 				BF444A819658C7697B1A5FD5 /* GeneralSettingsView.swift */,
+				512037B71EB34BC44451B1AF /* Feature.swift */,
 				58AFEDDF670A71F72769072C /* KeepAwakeSettingsView.swift */,
 				A272FB2B4D1137D54212FD52 /* PrivacySettingsView.swift */,
 				E6CF9955AF44FE6270FB32AB /* ProviderSettingsView.swift */,
@@ -368,6 +384,7 @@
 				D6B953A57283389C558F014D /* Privacy */,
 				1B7459FB3704F03AD7D879FB /* ReleaseNotes */,
 				7E85B7952A0D217F97C0A79B /* Settings */,
+				7E2F65222FE9430C1ED89DB5 /* Files */,
 				83B345C9AE46F4FC760AC27B /* Tasks */,
 				C25FA97F2C2C1FDCD00B3E53 /* Usage */,
 			);
@@ -589,6 +606,9 @@
 				BFB052F08469E38ECE2A8077 /* FocusTimerView.swift in Sources */,
 				7440C49C93F6FDECB7E2B1D5 /* FocusableTextField.swift in Sources */,
 				C842D2EA2552C17366491AF5 /* GeneralSettingsView.swift in Sources */,
+				30123870AB692C384A7ADB02 /* Feature.swift in Sources */,
+				471C9BE113CA8692683D7E21 /* FileShelfService.swift in Sources */,
+				C47A15B9B520FAC9469CB2A3 /* FilesView.swift in Sources */,
 				9A540CEEB429E4B6D9A7B4F4 /* HotkeyManager.swift in Sources */,
 				C218E710DC5A3C471AA95DF5 /* BOOSound.swift in Sources */,
 				8BC6AC9B4322D5B7E3376D4B /* ICalendarFeedProvider.swift in Sources */,

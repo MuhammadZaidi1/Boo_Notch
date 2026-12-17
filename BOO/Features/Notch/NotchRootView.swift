@@ -29,6 +29,13 @@ private struct NotchStage: View {
                 CollapsedNotchView(layout: state)
                     .contentShape(Rectangle())
                     .onTapGesture { container.notchWindowController.showExpanded() }
+                    .onDrop(of: [.fileURL], isTargeted: Binding(
+                        get: { false },
+                        set: { over in
+                            guard over, container.preferences.isOn(.files) else { return }
+                            UserDefaults.standard.set("files", forKey: "boo.notchTab")
+                            container.notchWindowController.showExpanded(fromHover: true)
+                        })) { _ in false }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

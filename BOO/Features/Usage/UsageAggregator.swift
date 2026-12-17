@@ -29,6 +29,7 @@ final class UsageAggregator: ObservableObject {
     }
 
     func refreshAll() async {
+        guard preferences.isOn(.usageMeters) else { return }
         lastRefresh = Date()
         for provider in [codex as UsageProvider, claude as UsageProvider, cursor as UsageProvider] {
             // A provider the user hasn't connected is never queried (Claude's refresh touches the keychain and network).

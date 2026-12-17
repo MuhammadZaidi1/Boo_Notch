@@ -1,5 +1,7 @@
 import SwiftUI
 
+private struct CardColumn: Identifiable { let id: String; let view: AnyView }
+
 struct ExpandedNotchView: View {
     @EnvironmentObject var container: DependencyContainer
     @EnvironmentObject var companionStore: CompanionStore
@@ -7,50 +9,41 @@ struct ExpandedNotchView: View {
     @State private var showBuddyPass = false
     /// The open tab ("" = main) lives outside the view, so it survives the notch closing and reopening.
     @AppStorage("boo.notchTab") private var tab = ""
-    private var showInsights: Bool { get { tab == "insights" } nonmutating set { tab = newValue ? "insights" : "" } }
-    private var showKeepAwake: Bool { get { tab == "keepAwake" } nonmutating set { tab = newValue ? "keepAwake" : "" } }
+    private var showInsights: Bool { get { tab == "insights" && preferences.isOn(.insights) } nonmutating set { tab = newValue ? "insights" : "" } }
+    private var showKeepAwake: Bool { get { tab == "keepAwake" && preferences.isOn(.keepAwake) } nonmutating set { tab = newValue ? "keepAwake" : "" } }
     private var showMusic: Bool { get { tab == "music" } nonmutating set { tab = newValue ? "music" : "" } }
+    private var showFiles: Bool { get { tab == "files" && preferences.isOn(.files) } nonmutating set { tab = newValue ? "files" : "" } }
     @EnvironmentObject var preferences: AppPreferences
 
     var body: some View {
         ZStack {
             VStack(spacing: 10) {
                 header
-                if showInsights || showKeepAwake || (showMusic && preferences.musicEnabled) {
+                if showInsights || showKeepAwake || showFiles || (showMusic && preferences.musicEnabled) {
                     GeometryReader { geo in
                         Group {
                             if showInsights { InsightsView() }
+                            else if showFiles { FilesView() }
                             else if showMusic { MusicPlayerView() }
                             else { KeepAwakeCardView(keepAwake: container.keepAwakeManager, preferences: container.preferences) }
                         }
-                            .frame(height: cardMinHeight(columns: columnCount(for: geo.size.width), height: geo.size.height))
+                            .frame(height: cardMinHeight(rows: 1, height: geo.size.height))
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     }
                     .frame(maxHeight: .infinity)
                 } else {
                     GeometryReader { geo in
-                        let columns = columnCount(for: geo.size.width)
-                        let gridItems = Array(
-                            repeating: GridItem(.flexible(minimum: 140), spacing: 10),
-                            count: columns
-                        )
+                        let cols = visibleColumns
+                        let columns = max(1, min(cols.count, columnCount(for: geo.size.width)))
+                        let rows = max(1, (cols.count + columns - 1) / columns)
+                        let gridItems = Array(repeating: GridItem(.flexible(minimum: 140), spacing: 10), count: columns)
                         ScrollView(.vertical, showsIndicators: false) {
                             LazyVGrid(columns: gridItems, spacing: 10) {
-                                TasksCardView()
-                                    .frame(height: cardMinHeight(columns: columns, height: geo.size.height))
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                VStack(spacing: 10) {
-                                    FocusCardView()
-                                    RemindersCardView(reminders: container.calendarSyncService.reminders)
+                                ForEach(cols) { col in
+                                    col.view
+                                        .frame(height: cardMinHeight(rows: rows, height: geo.size.height))
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 }
-                                .frame(height: cardMinHeight(columns: columns, height: geo.size.height))
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                NotepadCardView()
-                                    .frame(height: cardMinHeight(columns: columns, height: geo.size.height))
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                CalendarCardView()
-                                    .frame(height: cardMinHeight(columns: columns, height: geo.size.height))
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                             }
                             .frame(maxWidth: .infinity)
                         }
@@ -91,15 +84,30 @@ struct ExpandedNotchView: View {
         return 4
     }
 
-    private func cardMinHeight(columns: Int, height: CGFloat) -> CGFloat {
-        let rows = columns == 4 ? 1 : (columns == 2 ? 2 : 4)
+    /// Grid columns for the cards that are switched on (Focus and Reminders share one column).
+    private var visibleColumns: [CardColumn] {
+        var out: [CardColumn] = []
+        if preferences.isOn(.tasks) { out.append(CardColumn(id: "tasks", view: AnyView(TasksCardView()))) }
+        let stack = (preferences.isOn(.focus) ? 1 : 0) + (preferences.isOn(.reminders) ? 1 : 0)
+        if stack > 0 {
+            out.append(CardColumn(id: "stack", view: AnyView(VStack(spacing: 10) {
+                if preferences.isOn(.focus) { FocusCardView() }
+                if preferences.isOn(.reminders) { RemindersCardView(reminders: container.calendarSyncService.reminders) }
+            })))
+        }
+        if preferences.isOn(.notepad) { out.append(CardColumn(id: "notepad", view: AnyView(NotepadCardView()))) }
+        if preferences.isOn(.calendar) { out.append(CardColumn(id: "calendar", view: AnyView(CalendarCardView()))) }
+        return out
+    }
+
+    private func cardMinHeight(rows: Int, height: CGFloat) -> CGFloat {
         let available = max(height - 8, 140)
         return max(150, available / CGFloat(rows) - 8) // cards fill the grid; only the 10pt stack spacing separates them from the usage strip
     }
 
     private var header: some View {
         HStack(spacing: 10) {
-            CompanionView(size: 28) // same animated companion as the collapsed notch
+            if preferences.isOn(.companion) { CompanionView(size: 28) } // same animated companion as the collapsed notch
             VStack(alignment: .leading, spacing: 1) {
                 Text(companionStore.profile?.name ?? "BOO")
                     .font(.system(size: 13, weight: .bold))
@@ -109,12 +117,23 @@ struct ExpandedNotchView: View {
                     .foregroundStyle(BOOTheme.secondaryText)
             }
             Spacer()
-            Button { showInsights.toggle() } label: {
-                Image(systemName: "chart.bar.xaxis")
+            if preferences.isOn(.insights) {
+                Button { showInsights.toggle() } label: {
+                    Image(systemName: "chart.bar.xaxis")
+                }
+                .help("Insights")
+                .buttonStyle(.plain)
+                .foregroundStyle(showInsights ? BOOTheme.accent : BOOTheme.secondaryText)
             }
-            .help("Insights")
-            .buttonStyle(.plain)
-            .foregroundStyle(showInsights ? BOOTheme.accent : BOOTheme.secondaryText)
+
+            if preferences.isOn(.files) {
+                Button { showFiles.toggle() } label: {
+                    Image(systemName: "tray.and.arrow.down")
+                }
+                .help("Files & AirDrop")
+                .buttonStyle(.plain)
+                .foregroundStyle(showFiles ? BOOTheme.accent : BOOTheme.secondaryText)
+            }
 
             if preferences.musicEnabled {
                 Button { showMusic.toggle() } label: {
@@ -125,16 +144,20 @@ struct ExpandedNotchView: View {
                 .foregroundStyle(showMusic ? BOOTheme.accent : BOOTheme.secondaryText)
             }
 
-            KeepAwakeHeaderButton(keepAwake: container.keepAwakeManager, selected: showKeepAwake) {
-                showKeepAwake.toggle()
+            if preferences.isOn(.keepAwake) {
+                KeepAwakeHeaderButton(keepAwake: container.keepAwakeManager, selected: showKeepAwake) {
+                    showKeepAwake.toggle()
+                }
             }
 
-            Button { showBuddyPass = true } label: {
-                Image(systemName: "person.crop.rectangle")
+            if preferences.isOn(.buddyPass) {
+                Button { showBuddyPass = true } label: {
+                    Image(systemName: "person.crop.rectangle")
+                }
+                .help("Buddy Pass")
+                .buttonStyle(.plain)
+                .foregroundStyle(BOOTheme.accent)
             }
-            .help("Buddy Pass")
-            .buttonStyle(.plain)
-            .foregroundStyle(BOOTheme.accent)
 
             Button { container.preferences.soundEffects.toggle() } label: {
                 Image(systemName: container.preferences.soundEffects ? "speaker.wave.2.fill" : "speaker.slash")

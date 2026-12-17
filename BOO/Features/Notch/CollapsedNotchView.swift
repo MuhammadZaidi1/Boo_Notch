@@ -4,7 +4,8 @@ import SwiftUI
 @MainActor
 enum CollapsedContent {
     /// Only a timer that has actually been started: running, in a break, or paused after it ran.
-    static func showsTimer(_ t: FocusTimerEngine) -> Bool {
+    static func showsTimer(_ t: FocusTimerEngine, _ p: AppPreferences) -> Bool {
+        guard p.isOn(.focus) else { return false }
         switch t.state {
         case .runningFocus, .timedBreak: return true
         case .pausedManual: return t.displayElapsed > 0
@@ -14,7 +15,7 @@ enum CollapsedContent {
 
     static func timerLabel(_ t: FocusTimerEngine) -> String { t.state == .pausedManual ? "PAUSE" : t.formattedRemaining() }
 
-    static func showsCompanion(_ p: AppPreferences, _ t: FocusTimerEngine) -> Bool { p.showCompanionCollapsed || !showsTimer(t) }
+    static func showsCompanion(_ p: AppPreferences, _ t: FocusTimerEngine) -> Bool { p.isOn(.companion) && (p.showCompanionCollapsed || !showsTimer(t, p)) }
 
     /// Width of the capsule beside the hardware notch, sized to its content.
     static func capsuleWidth(timer: FocusTimerEngine, meeting: MeetingStateCoordinator, preferences: AppPreferences) -> CGFloat {
@@ -25,7 +26,7 @@ enum CollapsedContent {
         if let m = meeting.collapsedPriorityMeeting {
             w += text(preferences.showEventTitles ? m.title : "Meeting", .monospacedSystemFont(ofSize: 10, weight: .semibold)) + 40
             parts += 2
-        } else if showsTimer(timer) {
+        } else if showsTimer(timer, preferences) {
             w += text(timerLabel(timer), .monospacedSystemFont(ofSize: 13, weight: .semibold)) + 2
             parts += 1
         }
@@ -83,7 +84,7 @@ struct CollapsedNotchView: View {
                         .font(.system(size: 11, weight: .semibold, design: .monospaced))
                         .foregroundStyle(BOOTheme.warning)
                 }
-            } else if CollapsedContent.showsTimer(focusTimer) {
+            } else if CollapsedContent.showsTimer(focusTimer, preferences) {
                 Text(CollapsedContent.timerLabel(focusTimer))
                     .font(.system(size: 13, weight: .semibold, design: .monospaced))
                     .foregroundStyle(timerColor)

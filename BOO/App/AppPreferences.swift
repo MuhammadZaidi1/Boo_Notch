@@ -126,6 +126,10 @@ final class AppPreferences: ObservableObject {
     @Published var enabledCalendarIDs: [String] {
         didSet { defaults.set(enabledCalendarIDs, forKey: Keys.enabledCalendarIDs) }
     }
+    /// Ids of `Feature`s the user switched off; empty = everything on.
+    @Published var disabledFeatures: Set<String> {
+        didSet { defaults.set(disabledFeatures.sorted(), forKey: Keys.disabledFeatures) }
+    }
     @Published var globalHotkeyKeyCode: UInt16 {
         didSet { defaults.set(Int(globalHotkeyKeyCode), forKey: Keys.globalHotkeyKeyCode) }
     }
@@ -134,6 +138,7 @@ final class AppPreferences: ObservableObject {
     }
 
     private enum Keys {
+        static let disabledFeatures = "boo.disabledFeatures"
         static let launchAtLogin = "boo.launchAtLogin"
         static let openOnHover = "boo.openOnHover"
         static let hoverDelayMs = "boo.hoverDelayMs"
@@ -215,6 +220,7 @@ final class AppPreferences: ObservableObject {
         remindersTodayOnly = d.object(forKey: Keys.remindersTodayOnly) as? Bool ?? false
         enabledReminderListIDs = d.stringArray(forKey: Keys.enabledReminderListIDs) ?? []
         enabledCalendarIDs = d.stringArray(forKey: Keys.enabledCalendarIDs) ?? []
+        disabledFeatures = Set(d.stringArray(forKey: Keys.disabledFeatures) ?? [])
         // Default ⌃⌥B (keyCode 11 = B). Avoids Option+Space / Spotlight / Siri conflicts.
         globalHotkeyKeyCode = UInt16(d.object(forKey: Keys.globalHotkeyKeyCode) as? Int ?? 11)
         let defaultMods = Int(NSEvent.ModifierFlags.control.union(.option).rawValue)

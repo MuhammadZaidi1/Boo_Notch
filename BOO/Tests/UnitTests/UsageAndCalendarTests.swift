@@ -150,4 +150,18 @@ final class UsageAndCalendarTests: XCTestCase {
         XCTAssertEqual(NowPlayingService.parseLyrics(["plainLyrics": "hello"]), .plain("hello"))
         XCTAssertEqual(NowPlayingService.parseLyrics(["instrumental": true]), .unavailable)
     }
+
+    func testFeatureTogglesAndPresets() {
+        let prefs = AppPreferences()
+        let saved = prefs.disabledFeatures
+        defer { prefs.disabledFeatures = saved }
+        prefs.applyPreset(Set(Feature.allCases))
+        XCTAssertTrue(Feature.allCases.allSatisfy { prefs.isOn($0) })
+        prefs.setFeature(.calendar, on: false)
+        XCTAssertFalse(prefs.isOn(.calendar))
+        XCTAssertTrue(prefs.isOn(.tasks))
+        prefs.applyPreset(Feature.minimal)
+        XCTAssertTrue(Feature.allCases.allSatisfy { !prefs.isOn($0) })
+        XCTAssertEqual(AppPreferences().disabledFeatures.count, Feature.allCases.count) // persisted
+    }
 }

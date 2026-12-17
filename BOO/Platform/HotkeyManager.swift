@@ -35,6 +35,7 @@ final class HotkeyManager {
 
     /// Default: ⌃⌥B (avoids Spotlight / Siri / Option+Space input conflicts).
     private func matches(_ event: NSEvent, keyCode: UInt16) -> Bool {
+        guard preferences.isOn(.hotkey) else { return false }
         let significant: NSEvent.ModifierFlags = [.control, .option, .shift, .command]
         let flags = event.modifierFlags.intersection(significant)
         var required = NSEvent.ModifierFlags(rawValue: preferences.globalHotkeyModifiers).intersection(significant)

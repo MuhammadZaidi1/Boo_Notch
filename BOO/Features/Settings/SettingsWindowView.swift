@@ -77,6 +77,7 @@ struct SettingsWindowView: View {
         Group {
             switch section {
             case .general: GeneralSettingsView()
+            case .features: FeaturesSettingsView()
             case .focus: FocusSettingsView()
             case .tasks: TasksSettingsView()
             case .calendar: CalendarSettingsView()

@@ -46,6 +46,10 @@ final class MeetingStateCoordinator: ObservableObject {
     }
 
     func tick() {
+        guard preferences.isOn(.calendar) else {
+            if case .none = uiState {} else { uiState = .none }
+            return
+        }
         if let key = activeJoinedKey {
             if let event = calendarSync.events.first(where: { $0.dedupeKey == key }), event.endAt > Date() {
                 uiState = .onCall(event)
@@ -105,6 +109,7 @@ final class MeetingStateCoordinator: ObservableObject {
     }
 
     var collapsedPriorityMeeting: CalendarEventDTO? {
+        guard preferences.isOn(.calendar) else { return nil }
         switch uiState {
         case .upcoming(let e, _):
             let until = e.startAt.timeIntervalSinceNow

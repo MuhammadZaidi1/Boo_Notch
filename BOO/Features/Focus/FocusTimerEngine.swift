@@ -188,8 +188,7 @@ final class FocusTimerEngine: ObservableObject {
 
     private func recalculate() {
         guard let session = currentSession else {
-            displaySecondsRemaining = preferences.focusMinutes * 60
-            displayElapsed = 0
+            setDisplay(remaining: preferences.focusMinutes * 60, elapsed: 0)
             return
         }
         var elapsed = session.accumulatedBeforePause
@@ -197,18 +196,22 @@ final class FocusTimerEngine: ObservableObject {
             elapsed += max(0, Int(Date().timeIntervalSince(since)))
         }
         if session.sessionType == .focus {
-            displayElapsed = elapsed
-            displaySecondsRemaining = max(0, session.plannedDurationSeconds - elapsed)
+            setDisplay(remaining: max(0, session.plannedDurationSeconds - elapsed), elapsed: elapsed)
             if session.status == .running && elapsed >= session.plannedDurationSeconds {
                 completeCurrentSession()
             }
         } else {
-            displayElapsed = elapsed
-            displaySecondsRemaining = max(0, session.plannedDurationSeconds - elapsed)
+            setDisplay(remaining: max(0, session.plannedDurationSeconds - elapsed), elapsed: elapsed)
             if session.status == .running && elapsed >= session.plannedDurationSeconds {
                 completeBreak()
             }
         }
+    }
+
+    /// The ticker fires twice a second; publish only real changes so idle observers don't re-render.
+    private func setDisplay(remaining: Int, elapsed: Int) {
+        if displaySecondsRemaining != remaining { displaySecondsRemaining = remaining }
+        if displayElapsed != elapsed { displayElapsed = elapsed }
     }
 
     private func completeCurrentSession() {

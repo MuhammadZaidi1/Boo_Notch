@@ -64,6 +64,8 @@ final class NowPlayingService: ObservableObject {
 
     // MARK: Polling
 
+    private var idleTicks = 0
+
     private func start() {
         guard timer == nil else { return }
         poll()
@@ -78,6 +80,8 @@ final class NowPlayingService: ObservableObject {
 
     private func poll() {
         guard !polling else { return }
+        // Nothing playing and nothing on screen: look every 3rd second instead of every second.
+        if !isPlaying, !showInCollapsed { idleTicks += 1; if idleTicks % 3 != 0 { return } }
         polling = true
         Task {
             let found = await Task.detached { Self.query() }.value

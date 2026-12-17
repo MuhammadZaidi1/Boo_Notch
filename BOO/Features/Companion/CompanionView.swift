@@ -47,6 +47,23 @@ enum CompanionLook: String, CaseIterable, Identifiable {
 }
 
 /// Pure drawing of a companion (no environment), so galleries can preview every look and costume.
+/// Redraws only for the three frames of a blink (every 3.8 s) instead of 30 times a second.
+private struct BlinkSchedule: TimelineSchedule {
+    func entries(from start: Date, mode: Mode) -> AnyIterator<Date> {
+        let period = 3.8, ref = start.timeIntervalSinceReferenceDate
+        var cycle = (ref / period).rounded(.down), step = 0, first = true
+        return AnyIterator {
+            if first { first = false; return start }
+            while true {
+                let t = cycle * period + Double(step) * 0.08
+                step += 1
+                if step > 2 { step = 0; cycle += 1 }
+                if t > ref { return Date(timeIntervalSinceReferenceDate: t) }
+            }
+        }
+    }
+}
+
 struct CompanionFace: View {
     var look: CompanionLook
     var size: CGFloat
@@ -58,7 +75,7 @@ struct CompanionFace: View {
 
     var body: some View {
         if blinks {
-            TimelineView(.animation(minimumInterval: 1.0 / 30)) { ctx in
+            TimelineView(BlinkSchedule()) { ctx in
                 face(blink: Self.blink(at: ctx.date))
             }
         } else {

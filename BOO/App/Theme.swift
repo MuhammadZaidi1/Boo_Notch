@@ -71,21 +71,27 @@ struct NotchBlobBackground: View {
     var bottomRadius: CGFloat = 16
     @AppStorage(PillTheme.storageKey) private var themeRaw = PillTheme.midnight.rawValue
 
+    /// The fine grain, drawn once into a small tile (it used to be redrawn pixel by pixel on every render).
+    private static let grain: NSImage = {
+        let side = 128
+        let img = NSImage(size: NSSize(width: side, height: side))
+        img.lockFocus()
+        var seed: UInt64 = 0x9E3779B97F4A7C15
+        for _ in 0..<(side * side / 60) {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            let x = Int((seed >> 33) % UInt64(side)), y = Int((seed >> 13) % UInt64(side))
+            NSColor.white.withAlphaComponent(CGFloat((seed >> 50) & 0xFF) / 255 * 0.07).setFill()
+            NSRect(x: x, y: y, width: 1, height: 1).fill()
+        }
+        img.unlockFocus()
+        return img
+    }()
+
     var body: some View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: bottomRadius,
                                            bottomTrailingRadius: bottomRadius, topTrailingRadius: 0, style: .continuous)
         shape
             .fill((PillTheme(rawValue: themeRaw) ?? .midnight).color)
-            .overlay(Canvas { ctx, size in
-                var seed: UInt64 = 0x9E3779B97F4A7C15
-                func next() -> Double {
-                    seed = seed &* 6364136223846793005 &+ 1442695040888963407
-                    return Double(seed >> 33) / Double(1 << 31)
-                }
-                for _ in 0..<Int(size.width * size.height / 60) {
-                    let r = CGRect(x: next() * size.width, y: next() * size.height, width: 1, height: 1)
-                    ctx.fill(Path(r), with: .color(.white.opacity(next() * 0.07)))
-                }
-            }.clipShape(shape).allowsHitTesting(false))
+            .overlay(Image(nsImage: Self.grain).resizable(resizingMode: .tile).clipShape(shape).allowsHitTesting(false))
     }
 }

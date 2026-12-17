@@ -24,7 +24,6 @@ final class CompanionStore: ObservableObject {
             try? modelContext.save()
             profile = p
         }
-        startIdleAnimation()
         applyHolidayOutfitIfNeeded()
     }
 
@@ -113,15 +112,6 @@ final class CompanionStore: ObservableObject {
         if let auto = HolidayCalendar.currentOutfit(on: Date()) {
             profile.outfit = auto
             save()
-        }
-    }
-
-    private func startIdleAnimation() {
-        animTimer?.invalidate()
-        animTimer = Timer.scheduledTimer(withTimeInterval: 0.6, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                self?.animationFrame = ((self?.animationFrame ?? 0) + 1) % 4
-            }
         }
     }
 

@@ -166,7 +166,7 @@ final class NotchWindowController: NSObject {
         watchTask = Task { @MainActor in
             var outsideSince: Date?
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 40_000_000)
+                try? await Task.sleep(nanoseconds: 100_000_000)
                 // A save panel opened from the card would otherwise count as "pointer left" and collapse the notch.
                 guard isExpanded, !isAnimating, !NSApp.windows.contains(where: { $0 is NSSavePanel && $0.isVisible }) else { outsideSince = nil; continue }
                 if pointerInHoverRegion() {

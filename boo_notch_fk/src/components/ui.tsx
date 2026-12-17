@@ -11,10 +11,6 @@ export function ButtonLink({ variant = "primary", className = "", ...props }: Co
   return <Link className={`${base} ${tone[variant]} ${className}`} {...props} />;
 }
 
-export function Keycap({ children }: { children: ReactNode }) {
-  return <kbd className="inline-grid h-9 min-w-9 place-items-center rounded-lg border border-black/10 border-b-2 bg-white px-2 font-mono text-[15px] text-ink">{children}</kbd>;
-}
-
 export function Heading({ line1, line2, as: As = "h2", className = "" }: { line1: string; line2?: string; as?: "h1" | "h2"; className?: string }) {
   return (
     <As className={`text-balance font-semibold tracking-tight text-ink ${className}`}>

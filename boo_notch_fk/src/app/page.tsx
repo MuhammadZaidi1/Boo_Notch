@@ -5,7 +5,7 @@ import { Demo } from "@/components/Demo";
 import { Faq, type FaqItem } from "@/components/Faq";
 import { Features } from "@/components/Features";
 import { Pricing } from "@/components/Pricing";
-import { ButtonLink, Heading, Keycap } from "@/components/ui";
+import { ButtonLink, Heading } from "@/components/ui";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -41,11 +41,7 @@ export default function Home() {
 
       <Features />
 
-      <section className="mx-auto grid max-w-6xl gap-5 px-5 pb-24 md:grid-cols-2">
-        <div className="rounded-3xl bg-surface p-8 md:p-10">
-          <Heading line1="A shortcut to your day." line2="Click the notch or press" className="text-3xl md:text-4xl" />
-          <div className="mt-6 flex gap-2" aria-label="Control, Option, B"><Keycap>⌃</Keycap><Keycap>⌥</Keycap><Keycap>B</Keycap></div>
-        </div>
+      <section className="mx-auto max-w-6xl px-5 pb-24">
         <div className="rounded-3xl bg-surface p-8 md:p-10">
           <Heading line1="Personal stays personal." line2="Your data stays on your Mac." className="text-3xl md:text-4xl" />
           <p className="mt-4 max-w-md text-[15px] leading-relaxed text-muted">Tasks, notes and focus history are stored locally. Keys and calendar links go in the Keychain. Nothing about your work is sent anywhere, and the code is public so you can check.</p>

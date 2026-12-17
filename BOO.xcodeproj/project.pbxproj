@@ -59,6 +59,7 @@
 		A77BE56774D81B0F0B4E0C0B /* FocusTimerEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CEC2BCA09C624C412C26860 /* FocusTimerEngine.swift */; };
 		A88035CC0E839E660A33010F /* UsageSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = D390FB79D0D8931FFD07AC53 /* UsageSnapshot.swift */; };
 		AA6233A9FC5811E26F17578D /* TaskItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1360CEB68113ECA8FBCB5EF4 /* TaskItem.swift */; };
+		3A67F113D034873A4FEE2764 /* FocusSystemSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1DCEECE0C49CE990EE1C53 /* FocusSystemSync.swift */; };
 		B4AF0D4BDAA31303D92EDE27 /* NotchRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40D585DC6487060A641747E0 /* NotchRootView.swift */; };
 		B75A30BFFCBADF26AD768EC4 /* CollapsedNotchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3E7A7ECD446D25CDAC26AE8 /* CollapsedNotchView.swift */; };
 		BC780159A586E515811F4320 /* FocusTimerEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89AC8AFC4D81E87F56CDA7EE /* FocusTimerEngineTests.swift */; };
@@ -141,6 +142,7 @@
 		9079AE7C94C5620A340F2E9E /* PersistenceController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceController.swift; sourceTree = "<group>"; };
 		9253086AF5FE8EC35364CA9F /* MeetingAttendanceRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingAttendanceRecord.swift; sourceTree = "<group>"; };
 		94FCC7CFB28DEB17775E29A1 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		1B1DCEECE0C49CE990EE1C53 /* FocusSystemSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusSystemSync.swift; sourceTree = "<group>"; };
 		954312D3B5DD4ADBE59590A2 /* WritingToolsSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WritingToolsSupport.swift; sourceTree = "<group>"; };
 		9575B0980968384BEA20511E /* ScreenGeometryProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenGeometryProvider.swift; sourceTree = "<group>"; };
 		9C6FF8E1F8720AE9A707954B /* CursorUsageProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorUsageProvider.swift; sourceTree = "<group>"; };
@@ -249,6 +251,7 @@
 				38E54B910ED34911856652AB /* CompanionStore.swift */,
 				F04161E57D0314B2111F5E40 /* CompanionView.swift */,
 			);
+				1B1DCEECE0C49CE990EE1C53 /* FocusSystemSync.swift */,
 			path = Companion;
 			sourceTree = "<group>";
 		};
@@ -583,6 +586,7 @@
 				C93C13E77CEC0758081B8BCC /* MeetingStateCoordinator.swift in Sources */,
 				577D38DFB847BDF2E9E04756 /* MeetingBlobController.swift in Sources */,
 				AF1E8D17BF7B88EBBFEDF89C /* MeetingProvider.swift in Sources */,
+				3A67F113D034873A4FEE2764 /* FocusSystemSync.swift in Sources */,
 				8359BA6FB7F9DC5189401698 /* MenuBarStatusController.swift in Sources */,
 				B4AF0D4BDAA31303D92EDE27 /* NotchRootView.swift in Sources */,
 				25B97A010019AB1B10ACD83A /* NotchState.swift in Sources */,

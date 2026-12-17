@@ -29,6 +29,8 @@ final class DependencyContainer: ObservableObject {
     let meetingStateCoordinator: MeetingStateCoordinator
     let usageAggregator: UsageAggregator
     let keepAwakeManager: KeepAwakeManager
+    let focusSystemSync: FocusSystemSync
+    let nowPlaying: NowPlayingService
     private(set) var meetingBlob: MeetingBlobController!
     let analytics: AnonymousAnalyticsManager
     private(set) var menuBarStatus: MenuBarStatusController!
@@ -67,6 +69,8 @@ final class DependencyContainer: ObservableObject {
         )
         usageAggregator = UsageAggregator(preferences: preferences)
         keepAwakeManager = KeepAwakeManager(preferences: preferences)
+        focusSystemSync = FocusSystemSync(preferences: preferences)
+        nowPlaying = NowPlayingService(preferences: preferences)
 
         notchWindowController = NotchWindowController(
             screenGeometry: screenGeometry,
@@ -123,6 +127,7 @@ final class DependencyContainer: ObservableObject {
 
     private func wireCallbacks() {
         hotkeyManager.onToggle = { [weak self] in
+            self?.focusSystemSync.handleFocusState(self?.focusTimerEngine.state ?? .idle)
             self?.notchWindowController.toggleExpanded()
         }
         systemActivityMonitor.onLockOrSleep = { [weak self] in

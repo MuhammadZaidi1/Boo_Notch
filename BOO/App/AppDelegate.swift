@@ -12,9 +12,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         container.notchWindowController.showCollapsed(animated: false)
         container.hotkeyManager.registerDefault()
         container.focusTimerEngine.restoreIfNeeded()
+        container.focusSystemSync.recoverIfNeeded()
         container.systemActivityMonitor.start()
         Task {
             await container.requestFirstLaunchPermissions()
+            await container.focusSystemSync.setUpIfNeeded()
             await container.calendarSyncService.refreshIfAuthorized()
             await container.usageAggregator.refreshAll()
         }
@@ -23,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         container.focusTimerEngine.persist()
         container.keepAwakeManager.stop()
+        container.focusSystemSync.stopSynchronously()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

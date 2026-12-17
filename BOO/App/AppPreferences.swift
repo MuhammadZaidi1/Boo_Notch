@@ -67,6 +67,9 @@ final class AppPreferences: ObservableObject {
     @Published var pauseOnLockSleep: Bool {
         didSet { defaults.set(pauseOnLockSleep, forKey: Keys.pauseOnLockSleep) }
     }
+    @Published var focusDNDSync: Bool {
+        didSet { defaults.set(focusDNDSync, forKey: Keys.focusDNDSync) }
+    }
     @Published var meetingLeadMinutes: Int {
         didSet { defaults.set(meetingLeadMinutes, forKey: Keys.meetingLeadMinutes) }
     }
@@ -149,6 +152,7 @@ final class AppPreferences: ObservableObject {
         static let showEventTitles = "boo.showEventTitles"
         static let holidayOutfits = "boo.holidayOutfits"
         static let hungerCooldownMinutes = "boo.hungerCooldownMinutes"
+        static let focusDNDSync = "boo.focusDNDSync"
         static let anonymousAnalytics = "boo.anonymousAnalytics"
         static let keepAwakeDuringFocus = "boo.keepAwakeDuringFocus"
         static let keepScreenOn = "boo.keepScreenOn"
@@ -191,6 +195,7 @@ final class AppPreferences: ObservableObject {
         holidayOutfits = d.object(forKey: Keys.holidayOutfits) as? Bool ?? false
         hungerCooldownMinutes = d.object(forKey: Keys.hungerCooldownMinutes) as? Int ?? 30
         anonymousAnalytics = d.object(forKey: Keys.anonymousAnalytics) as? Bool ?? false
+        focusDNDSync = d.object(forKey: Keys.focusDNDSync) as? Bool ?? true
         keepAwakeDuringFocus = d.object(forKey: Keys.keepAwakeDuringFocus) as? Bool ?? false
         keepScreenOn = d.object(forKey: Keys.keepScreenOn) as? Bool ?? true
         attemptLidClosedAwake = d.object(forKey: Keys.attemptLidClosedAwake) as? Bool ?? false

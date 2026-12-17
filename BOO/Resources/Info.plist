@@ -36,6 +36,8 @@
 	<string>BOO shows your Reminders in the notch, lets you add new ones, and marks them complete when you check them off.</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>BOO may use Apple Events for limited system integrations you enable.</string>
+	<key>NSFocusStatusUsageDescription</key>
+	<string>BOO checks whether Do Not Disturb is already on before a focus session, so it never turns off a Focus you set yourself.</string>
 	<key>NSUserNotificationsUsageDescription</key>
 	<string>BOO sends optional meeting and focus-timer notifications you configure.</string>
 </dict>

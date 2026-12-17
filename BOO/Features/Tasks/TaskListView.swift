@@ -96,10 +96,6 @@ struct TasksCardView: View {
                 }
             }
 
-            if task.isCompleted {
-                TaskDeleteButton { taskService.delete(task) }
-            }
-
             if let url = task.url {
                 Text("OPEN")
                     .font(.system(size: 9, weight: .bold))
@@ -112,20 +108,15 @@ struct TasksCardView: View {
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 2)
+        .overlay(alignment: .topTrailing) {
+            if task.isCompleted {
+                TaskDeleteButton { taskService.delete(task) }
+                    .padding(.top, 2)
+                    .padding(.trailing, 3)
+            }
+        }
         .background(RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(task.isCompleted ? 0.22 : 0.42)))
         .animation(.easeOut(duration: 0.2), value: task.isCompleted)
-    }
-
-    /// Soft, short "pop" at low volume.
-    /// NSSound(named:) hands back one shared instance, and play() on an instance that is already playing does
-    /// nothing, so quick successive completions were silent. Each completion plays its own copy.
-    @MainActor private static var playing: [NSSound] = []
-    @MainActor private static func playDoneSound() {
-        guard let sound = NSSound(named: "Pop")?.copy() as? NSSound else { return }
-        playing.removeAll { !$0.isPlaying }
-        sound.volume = 0.18
-        sound.play()
-        playing.append(sound) // keep it alive until it finishes
     }
 
     private func add() {
@@ -143,7 +134,7 @@ struct TasksCardView: View {
         } else {
             taskService.complete(live)
             companionStore.markFed()
-            if preferences.soundEffects { Self.playDoneSound() }
+            if preferences.soundEffects { BOOSound.play(preferences.taskDoneSound, volume: 0.3) }
             if live.source == .reminder, let rid = live.sourceRecordID {
                 Task {
                     _ = await DependencyContainer.shared.calendarSyncService.reminders.completeReminder(id: rid)
@@ -206,13 +197,12 @@ private struct TaskDeleteButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "trash")
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: 7, weight: .semibold))
                 .foregroundStyle(hovering ? Color(red: 0.82, green: 0.15, blue: 0.15) : BOOTheme.inkTertiary)
-                .frame(width: 22, height: 22)
+                .frame(width: 12, height: 12)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.top, 4)
         .onHover { hovering = $0 }
         .animation(.easeOut(duration: 0.15), value: hovering)
         .help("Delete task")

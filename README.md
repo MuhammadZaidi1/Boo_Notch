@@ -1,187 +1,173 @@
-# BOO — Native macOS Notch Companion
+# Boo Notch
 
-Local-first focus companion for macOS 14+. Pixel buddy in the notch, focus timer, tasks, calendar meetings, Buddy Pass, and optional AI-provider usage meters.
+**A focus companion that lives in your Mac's notch.**
 
-**Product mix:** BOO identity (pixel companion, Buddy Pass, provider meters) + NotchOwl-inspired layout (colored Tasks / Focus / Notepad / Calendar cards).
+Boo Notch puts a small pixel companion in the notch at the top of your screen. From there you can run a focus timer, keep a task list and daily notepad, see your next meeting and join it in one click, and check your AI usage limits for Claude, Codex and Cursor.
 
----
+Boo Notch is open source.
 
-## Quick start
-
-1. Open [`dist/BOO.dmg`](dist/BOO.dmg) and drag **BOO** to Applications  
-2. Or run [`dist/BOO.app`](dist/BOO.app) directly  
-3. If Gatekeeper blocks: right-click → **Open** (ad-hoc signed build)  
-4. Click the notch pill (or press **⌃⌥B**) to expand  
-5. Gear icon → full Settings window  
+> **Platform support**
+> - **Mac only.** There is no iPhone or iPad app.
+> - **Apple Silicon (M-series) only** for now. Intel Macs are not supported by the packaged build.
+> - **macOS 14 (Sonoma) or later.**
 
 ---
 
-## What is done (Core v1)
+## Features
 
-### Shell & windows
-- [x] Native Swift 6 / SwiftUI + AppKit app (`app.boo.companion`)
-- [x] Floating notch `NSPanel` (collapsed pill + expanded panel)
-- [x] Non-notch Mac fallback (top-edge pill geometry)
-- [x] Expand / collapse animation; **⌃⌥B** global toggle
-- [x] **Hover-to-expand** (Settings → General → “Open notch on hover” + delay)
-- [x] Full Settings window with **clickable sidebar categories**
-- [x] Best-effort hide-from-screen-capture (`NSWindow.sharingType`)
-- [x] Launch at login via `SMAppService`
-- [x] Release `.app` + drag-to-Applications `.dmg`
+### Notch companion
+- Collapsed pill in the notch, expanded panel on click, hover, or **⌃⌥B**.
+- Works on Macs without a notch too (a top-edge pill).
+- Pixel companion that reacts to what you are doing: idle, focusing, resting, on a break, in a meeting, and more.
+- Holiday outfits (Halloween, winter, New Year, Eid), with a manual override.
+- **Buddy Pass**: a shareable card with your local stats. Copy or save it as an image.
+- Full Settings window with sidebar sections.
 
-### Companion & Buddy Pass
-- [x] Pixel companion moods: idle, focusing, resting, timed break, fed, meeting/headset, stretch, hungry
-- [x] Holiday outfits (Halloween, winter, New Year, Eid) + manual override
-- [x] Persistent name, buddy number, adoption date
-- [x] Buddy Pass metrics from local data + Copy Image / Save Image (aggregates only by default)
+### Focus timer
+- Pomodoro-style focus sessions with timed breaks.
+- Manual pause, and pause on lock or sleep. Focus does not resume on its own after wake.
+- Start a focus session straight from a task.
 
-### Tasks, notepad, focus
-- [x] Local SwiftData tasks: add, edit title in place, complete, reorder pagination (`+MORE`)
-- [x] Only **▶** starts focus (title click = edit only)
-- [x] Optional HTTP(S) URL + OPEN + domain label
-- [x] Daily notepad card (one note per day)
-- [x] Timestamp-based Pomodoro engine (not UI-tick timing)
-- [x] Manual pause (`ON BREAK`) vs timed break
-- [x] Lock / sleep pauses focus; **no auto-resume** on wake
-- [x] Expanded panel becomes **key window** so task typing works (does not fall through to Siri/system)
+### Tasks and notepad
+- Local task list: add, edit in place, complete, reorder. Long lists page with `+MORE`.
+- Optional link on each task, opened with one click.
+- Apple Reminders: pick the lists to show and mark reminders complete from Boo Notch.
+- A daily notepad card, one note per day.
 
-### Calendar & Reminders
-- [x] Unified Calendar settings: Apple EventKit, Google OAuth scaffold, private ICS URL
-- [x] Outlook/Google via macOS Internet Accounts (through EventKit)
-- [x] Read-only events (~2 weeks); dedupe across sources
-- [x] Meeting lead time, JOIN / OPEN CALENDAR, ON A CALL overrun until End meeting
-- [x] Apple Reminders list selection + complete write-back from BOO
-- [x] Secrets (ICS URL, OAuth tokens) in Keychain
+### Calendar and meetings
+- Reads upcoming events (about two weeks) from:
+  - **Apple Calendar**, including Google and Outlook accounts added in macOS System Settings → Internet Accounts.
+  - **Google Calendar, Outlook, and Apple iCloud** through their iCal links. Any other calendar that publishes an iCal link works too.
+- Duplicate events across sources are merged.
+- Meetings: set how many minutes before a meeting it appears, then **JOIN** or **OPEN CALENDAR**. While you are on a call, the panel shows **ON A CALL** until you end the meeting.
+- Calendar events are **read-only**. Boo Notch does not create or edit them.
+- **Sync with iPhone and Apple Watch:** Boo Notch has no iPhone or Watch app. Your calendars and Reminders stay in sync with those devices through iCloud, and Boo Notch shows what is in them on your Mac.
 
-### Provider meters
-- [x] Shared `UsageProvider` / `UsageSnapshot` model
-- [x] Codex (experimental / unavailable by default — commercial App Server constraints)
-- [x] Claude (optional org Admin API key; no invented personal quota)
-- [x] Cursor (CSV import or open official usage page; no scraping)
-- [x] Notch meters appear **only** when “Show in notch” is enabled in Settings → Provider Accounts (defaults **off**)
+### AI usage meters
+Meters are off by default. Turn on the providers you use under **Settings → Provider Accounts**. Only enabled meters appear in the notch.
 
-### Keep Awake & privacy
-- [x] Keep Awake via IOKit assertions; duration slider; during-focus option
-- [x] Documented lid-closed limitation (clamshell / firmware)
-- [x] Opt-in analytics switch (non-functional until endpoint configured)
-- [x] Local JSON export + delete local data
+- **Claude**: shows your 5-hour and weekly usage limits. Turning it on adds a small status-line script to `~/.claude/settings.json` (a backup is kept). Requires a Claude Pro or Max plan.
+- **Codex**: shows your usage limits from the session logs Codex already writes to `~/.codex/sessions`.
+- **Cursor**: connects through the Cursor CLI. Cursor does not share personal usage with other apps, so Boo Notch links you to your Cursor dashboard instead of showing a number.
 
-### Tests & docs
-- [x] Unit/integration tests (timer, tasks, calendar dedupe, Buddy Pass meetings, Keychain, usage)
-- [x] `RELEASE_NOTES.md`, `DEFERRED.md`, `TEST_RESULTS.md`
+Boo Notch never invents a percentage. If a provider does not report a value, the meter says so.
+
+### Keep Awake
+- Keep your Mac awake for a set time, from a duration slider.
+- Option to keep it awake only during a focus session.
+- **Limitation:** closing the lid still puts an Apple Silicon Mac to sleep unless it is in clamshell mode (power and usually an external display). Boo Notch cannot override that.
+
+### Privacy
+- Tasks, notes, focus history, Buddy Pass data and cached calendar details are stored on your Mac.
+- Calendar links, OAuth tokens and API keys are stored in the macOS Keychain.
+- Boo Notch does not send task titles, notes, URLs, meeting details or credentials anywhere.
+- You can export your local data as JSON, or delete it.
 
 ---
 
-## What still needs to be done
+## Download
 
-Tracked also in [`DEFERRED.md`](DEFERRED.md). Priority follow-ups:
+Boo Notch is distributed as a disk image (DMG).
 
-### Fix / harden soon
-- [ ] Finish Google OAuth **loopback code→token exchange** when `BOO_GOOGLE_CLIENT_ID` is available  
-- [ ] Persist in-progress focus session polish across force-quit edge cases  
-- [ ] Richer companion sprite sheets (crisper pixel art)  
-- [ ] Accessibility / VoiceOver pass on notch + Settings  
-- [ ] External-display notch positioning QA beyond basic follow-display  
-- [ ] Optional Dock-less accessory mode polish  
+| File | What it is | Requirements | Download |
+|---|---|---|---|
+| **BOO.dmg** | Installer. Open it and drag **BOO** into **Applications**. | Apple Silicon Mac, macOS 14 or later | [Download BOO.dmg](https://github.com/connect-abdullah/Boo_Notch/raw/main/dist/BOO.dmg) |
+| Source code | Build it yourself, see [Set up locally](#set-up-locally) | Xcode, Apple Silicon Mac | [View on GitHub](https://github.com/connect-abdullah/Boo_Notch) |
 
-### Product features deferred (v1.x+)
-- [ ] Voice “type or say” task capture  
-- [ ] Plan-your-day / Wrap-up flows beyond notepad  
-- [ ] Week view + Inbox navigation  
-- [ ] Repeats, projects, complex deadlines  
-- [ ] Reminders snooze UI  
-- [ ] Focus sounds + per-session shortcuts  
-- [ ] Distracting-app nudges; insights / streaks / best hours  
-- [ ] Calendly / Cal.com keys  
-- [ ] Time-to-leave + Maps; pre-call camera look  
-- [ ] iPhone / Watch sync; Widgets; Shortcuts; Siri  
-- [ ] Claude/Cursor MCP allow/deny in notch  
-- [ ] Screenshot “Clips” suite  
-- [ ] 25-language localization  
-- [ ] Live Cursor / Codex quota APIs when officially supported  
+**First launch:** this build is ad-hoc signed and not yet notarized by Apple, so macOS may block it the first time.
 
-### Distribution
-- [ ] Developer ID Application signing  
-- [ ] Apple notarization + staple  
-- [ ] Universal Binary (`arm64` + `x86_64`) if Intel support is required  
-- [ ] App Store packaging (only if requested)  
+1. Right-click **BOO** in Applications and choose **Open**, then confirm.
+2. If that is not enough, go to **System Settings → Privacy & Security** and click **Open Anyway**.
 
 ---
 
-## How to use (day to day)
+## Set up locally
 
-| Action | How |
-|---|---|
-| Expand / collapse notch | Click the **capsule to the right of the notch**, menu-bar **BOO**, or **⌃⌥B** |
-| Menu bar icon | Settings → General → “Show BOO in menu bar” (default on). Left-click toggles; right-click menu |
-| Hover expand | Settings → General → enable “Open notch on hover” |
-| Add a task | Expand → click task field → type → Return |
-| Start focus | **▶** on a task, or Focus card **Start** (uses active/first open task) |
-| Pause | Focus card → Pause |
-| Settings | Gear in expanded header, or menu-bar → Settings |
-| Buddy Pass | Header icon; **Close** (X) or backdrop tap; Save Image uses a system save dialog |
-| Show provider meters | Settings → Provider Accounts → enable per provider |
+These steps build Boo Notch from source for development.
+
+### Requirements
+- An Apple Silicon Mac running macOS 14 or later
+- Xcode 27 or later, with the command line tools installed
+- Optional: [XcodeGen](https://github.com/yonaskolb/XcodeGen) if you change `project.yml`
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/connect-abdullah/Boo_Notch.git
+cd Boo_Notch
+```
+
+### 2. (Optional) Regenerate the Xcode project
+
+The Xcode project is generated from `project.yml`. Only run this if you changed `project.yml`.
+
+```bash
+xcodegen generate
+```
+
+### 3. Build and run
+
+Open the project in Xcode and press **Run**:
+
+```bash
+open BOO.xcodeproj
+```
+
+Or build from the terminal:
+
+```bash
+xcodebuild -project BOO.xcodeproj -scheme BOO \
+  -configuration Debug -destination 'platform=macOS,arch=arm64' \
+  CODE_SIGN_IDENTITY="-" AD_HOC_CODE_SIGNING_ALLOWED=YES build
+```
+
+### 4. Run the tests
+
+```bash
+xcodebuild -project BOO.xcodeproj -scheme BOO \
+  -destination 'platform=macOS,arch=arm64' \
+  CODE_SIGN_IDENTITY="-" AD_HOC_CODE_SIGNING_ALLOWED=YES test
+```
+
+### 5. Package a DMG (optional)
+
+```bash
+./scripts/package_dmg.sh   # writes dist/BOO.dmg
+```
 
 ---
 
 ## Permissions
 
-| Permission | Why |
+Boo Notch asks for permission only when a feature needs it.
+
+| Permission | Why it is needed |
 |---|---|
-| Calendar Full Access | Read upcoming meetings only |
-| Reminders Full Access | Linked tasks + complete write-back |
-| Notifications | Optional meeting / focus alerts |
-| Accessibility (optional) | Global hotkey when BOO is not focused |
+| Calendar (Full Access) | Read upcoming meetings |
+| Reminders (Full Access) | Show your lists and mark reminders complete |
+| Notifications (optional) | Meeting and focus alerts |
+| Accessibility (optional) | Global hotkey when Boo Notch is not focused |
+
+If Reminders access gets stuck, open **Settings → Reminders** and use **Reset permission & ask again**. That clears only Boo Notch's own Reminders entry.
 
 ---
 
-## Calendar access (product copy)
+## Roadmap
 
-Connecting calendars is optional. BOO shows upcoming events from:
+These are planned, not yet built. They are also tracked in [`DEFERRED.md`](DEFERRED.md).
 
-1. Apple Calendar on this Mac (including Google/Outlook via Internet Accounts)  
-2. Direct Google OAuth when configured  
-3. A private ICS feed URL stored in Keychain  
+### Product
+- Voice capture: type or say a new task
+- Claude and Cursor MCP allow and deny controls in the notch
+- A "Clips" suite for screenshots
+- Localization into 25 languages
+- Live Cursor and Codex quota APIs, once the providers officially support them
 
-**Read-only** for calendar events. Reminders completion is the only write-back.
-
----
-
-## Keep Awake limitation
-
-Closed-lid awake on Apple Silicon typically needs **clamshell mode** (power + often an external display). BOO can assert idle/display sleep prevention while unlocked; it **cannot** override firmware lid-sleep.
-
----
-
-## Build from source
-
-```bash
-# Regenerate Xcode project if needed
-xcodegen generate --spec project.yml   # or the downloaded xcodegen binary
-
-xcodebuild -project BOO.xcodeproj -scheme BOO \
-  -configuration Debug -destination 'platform=macOS,arch=arm64' \
-  CODE_SIGN_IDENTITY="-" AD_HOC_CODE_SIGNING_ALLOWED=YES build
-
-xcodebuild -project BOO.xcodeproj -scheme BOO \
-  -destination 'platform=macOS,arch=arm64' \
-  CODE_SIGN_IDENTITY="-" AD_HOC_CODE_SIGNING_ALLOWED=YES test
-
-./scripts/package_dmg.sh   # → dist/BOO.dmg
-```
-
-**Requirements:** macOS 14+, Xcode 27+, Apple Silicon for this packaged build.
-
-**Google OAuth (optional):** set env `BOO_GOOGLE_CLIENT_ID` or Keychain account `google.oauth.clientID`.
-
----
-
-## Privacy
-
-- Tasks, notes, focus history, Buddy Pass, cached calendar metadata: on-device (SwiftData)  
-- OAuth tokens, ICS URLs, API keys: Keychain  
-- Analytics: off / inert until endpoint + privacy policy exist  
-- Never transmits task titles, notes, URLs, meeting content, prompts, or credentials  
+### Distribution
+- Developer ID Application signing
+- Apple notarization and stapling, so the DMG opens without warnings
+- Universal binary (Apple Silicon and Intel)
+- Mac App Store packaging, if requested
 
 ---
 
@@ -189,17 +175,22 @@ xcodebuild -project BOO.xcodeproj -scheme BOO \
 
 ```text
 BOO/
-  App/           Bootstrap, DI, preferences, theme
-  Platform/      Notch panel, Settings window, Keychain, hotkey, geometry
-  Features/      Notch, Companion, Tasks, Focus, Calendar, Usage, Settings, KeepAwake, Notepad
-  Persistence/   SwiftData models + export
+  App/           Bootstrap, dependency injection, preferences, theme
+  Platform/      Notch window, Settings window, Keychain, hotkey, screen geometry
+  Features/      Notch, Companion, Tasks, Focus, Calendar, Usage, Settings, Keep Awake, Notepad
+  Persistence/   SwiftData models and export
   Resources/     Info.plist, entitlements, assets
-  Tests/         Unit + integration
-dist/            BOO.app, BOO.dmg
+  Tests/         Unit and integration tests
+dist/            BOO.app and BOO.dmg
+scripts/         Packaging and install scripts
 ```
 
 ---
 
-## Signing status
+## Contributing
 
-This release is **ad-hoc signed** (“Sign to Run Locally”). For public distribution: Developer ID cert → hardened runtime → `notarytool` → staple. Do not commit certificates or private keys.
+Issues and pull requests are welcome. For larger changes, open an issue first so we can talk about the approach.
+
+## License
+
+Boo Notch is open source. A `LICENSE` file has not been added to the repository yet.

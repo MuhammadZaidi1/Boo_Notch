@@ -158,7 +158,7 @@ If Reminders access gets stuck, open **Settings → Reminders** and use **Reset 
 
 ## Roadmap
 
-These are planned, not yet built. They are also tracked in [`DEFERRED.md`](DEFERRED.md).
+These are planned, not yet built.
 
 ### Product
 - Voice capture: type or say a new task

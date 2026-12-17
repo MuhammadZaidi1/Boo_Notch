@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import AppKit
+import SwiftUI
 import Combine
 import UniformTypeIdentifiers
 
@@ -72,85 +73,42 @@ final class BuddyPassService: ObservableObject {
         )
     }
 
-    /// Aggregate-only image — private titles omitted from shared bitmap by default.
-    func renderShareImage(includePrivateTitles: Bool = false) -> NSImage {
-        let snap = snapshot()
-        let size = NSSize(width: 640, height: 400)
-        let image = NSImage(size: size)
-        image.lockFocus()
-        NSColor(calibratedRed: 0.08, green: 0.07, blue: 0.11, alpha: 1).setFill()
-        NSBezierPath(roundedRect: NSRect(origin: .zero, size: size), xRadius: 24, yRadius: 24).fill()
-
-        let title = "BOO / BUDDY PASS  \(snap.buddyNumber)" as NSString
-        title.draw(at: NSPoint(x: 32, y: 350), withAttributes: [
-            .font: NSFont.monospacedSystemFont(ofSize: 14, weight: .semibold),
-            .foregroundColor: NSColor.white
-        ])
-        (snap.name as NSString).draw(at: NSPoint(x: 32, y: 300), withAttributes: [
-            .font: NSFont.systemFont(ofSize: 36, weight: .bold),
-            .foregroundColor: NSColor.white
-        ])
-        ("LIVES IN YOUR NOTCH" as NSString).draw(at: NSPoint(x: 32, y: 270), withAttributes: [
-            .font: NSFont.monospacedSystemFont(ofSize: 12, weight: .medium),
-            .foregroundColor: NSColor.secondaryLabelColor
-        ])
-        ("STATUS  \(snap.status)" as NSString).draw(at: NSPoint(x: 32, y: 230), withAttributes: [
-            .font: NSFont.monospacedSystemFont(ofSize: 16, weight: .bold),
-            .foregroundColor: NSColor(calibratedRed: 0.72, green: 0.68, blue: 0.92, alpha: 1)
-        ])
-
-        let focused = formatDuration(snap.focusedSeconds)
-        let lines = [
-            "Together  \(snap.daysTogether) days",
-            "Tasks Fed  \(snap.tasksFed)",
-            "Focused  \(focused)",
-            "Meetings Survived  \(snap.meetingsSurvived)"
-        ]
-        var y: CGFloat = 170
-        for line in lines {
-            (line as NSString).draw(at: NSPoint(x: 32, y: y), withAttributes: [
-                .font: NSFont.monospacedSystemFont(ofSize: 13, weight: .regular),
-                .foregroundColor: NSColor.white
-            ])
-            y -= 28
-        }
-        // Draw a simple pixel buddy block
-        NSColor(calibratedRed: 0.72, green: 0.68, blue: 0.92, alpha: 1).setFill()
-        NSBezierPath(roundedRect: NSRect(x: 480, y: 140, width: 96, height: 96), xRadius: 8, yRadius: 8).fill()
-        image.unlockFocus()
-        return image
+    /// The exact card shown in the app, rendered at 3x (1920×1200). Aggregate metrics only: no task or meeting titles.
+    func renderShareImage() -> CGImage? {
+        let renderer = ImageRenderer(content: AchievementCardView(
+            snap: snapshot(),
+            look: CompanionLook(rawValue: companionStore.profile?.appearanceID ?? "") ?? .boo,
+            outfit: companionStore.profile?.outfit ?? .none
+        ))
+        renderer.scale = 3
+        renderer.isOpaque = false
+        return renderer.cgImage
     }
 
-    func copyImage() {
-        let image = renderShareImage()
-        let pb = NSPasteboard.general
-        pb.clearContents()
-        pb.writeObjects([image])
-    }
-
-    @discardableResult
-    func saveImage() -> Bool {
-        let image = renderShareImage()
-        guard let tiff = image.tiffRepresentation,
-              let rep = NSBitmapImageRep(data: tiff),
-              let png = rep.representation(using: .png, properties: [:]) else {
-            return false
+    /// Non-modal so the notch (which collapses when the pointer leaves) never gets stuck behind a modal loop.
+    /// `done` gets a status line, or nil if the user cancelled.
+    func saveImage(done: @escaping (String?) -> Void) {
+        guard let cg = renderShareImage(),
+              let png = NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:]) else {
+            done("Could not render")
+            return
         }
         let panel = NSSavePanel()
         panel.canCreateDirectories = true
         panel.allowedContentTypes = [.png]
         panel.nameFieldStringValue = "BOO-Buddy-Pass.png"
         panel.message = "Save Buddy Pass image"
-        // Ensure save UI can appear above the floating notch.
+        panel.level = .statusBar + 2 // above the floating notch
         NSApp.activate(ignoringOtherApps: true)
-        let result = panel.runModal()
-        guard result == .OK, let url = panel.url else { return false }
-        do {
-            try png.write(to: url, options: .atomic)
-            return true
-        } catch {
-            NSLog("BOO: failed to save Buddy Pass image: \(error)")
-            return false
+        panel.begin { response in
+            guard response == .OK, let url = panel.url else { done(nil); return }
+            do {
+                try png.write(to: url, options: .atomic)
+                done("Saved")
+            } catch {
+                NSLog("BOO: failed to save Buddy Pass image: \(error)")
+                done("Not saved")
+            }
         }
     }
 

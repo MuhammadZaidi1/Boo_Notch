@@ -1,75 +1,257 @@
 import SwiftUI
+import AppKit
+
+/// Companions: the original BOO body in several palettes, plus Halloween pumpkin BOOs.
+enum CompanionLook: String, CaseIterable, Identifiable {
+    case boo = "default", mint, amber, rose, sky
+    case pumpkin, witch, slime, ghost, crimson, midnight
+    var id: String { rawValue }
+    var isHalloween: Bool { [.pumpkin, .witch, .slime, .ghost, .crimson, .midnight].contains(self) }
+    var title: String {
+        switch self {
+        case .boo: return "Lavender"
+        case .mint: return "Mint"
+        case .amber: return "Amber"
+        case .rose: return "Rose"
+        case .sky: return "Sky"
+        case .pumpkin: return "Pumpkin"
+        case .witch: return "Witch Purple"
+        case .slime: return "Slime"
+        case .ghost: return "Ghost"
+        case .crimson: return "Blood Moon"
+        case .midnight: return "Midnight"
+        }
+    }
+    var color: Color {
+        switch self {
+        case .boo: return Color(red: 0.55, green: 0.5, blue: 0.78)
+        case .mint: return Color(red: 0.45, green: 0.78, blue: 0.64)
+        case .amber: return Color(red: 0.93, green: 0.69, blue: 0.30)
+        case .rose: return Color(red: 0.94, green: 0.60, blue: 0.68)
+        case .sky: return Color(red: 0.40, green: 0.64, blue: 0.90)
+        case .pumpkin: return Color(red: 0.97, green: 0.52, blue: 0.13)
+        case .witch: return Color(red: 0.47, green: 0.27, blue: 0.70)
+        case .slime: return Color(red: 0.45, green: 0.78, blue: 0.22)
+        case .ghost: return Color(red: 0.90, green: 0.92, blue: 0.97)
+        case .crimson: return Color(red: 0.70, green: 0.12, blue: 0.20)
+        case .midnight: return Color(red: 0.17, green: 0.16, blue: 0.34)
+        }
+    }
+    /// Face colour: dark on light bodies, glowing on dark ones.
+    var faceInk: Color {
+        switch self {
+        case .witch, .crimson, .midnight: return Color(red: 1, green: 0.82, blue: 0.35)
+        default: return Color.black.opacity(0.75)
+        }
+    }
+}
+
+/// Pure drawing of a companion (no environment), so galleries can preview every look and costume.
+struct CompanionFace: View {
+    var look: CompanionLook
+    var size: CGFloat
+    var fill: Color? = nil
+    var mouthColor: Color = Color.black.opacity(0.55)
+    var outfit: HolidayOutfit = .none
+    /// Off for exported images so a frame is never captured mid-blink.
+    var blinks = true
+
+    var body: some View {
+        if blinks {
+            TimelineView(.animation(minimumInterval: 1.0 / 30)) { ctx in
+                face(blink: Self.blink(at: ctx.date))
+            }
+        } else {
+            face(blink: 1)
+        }
+    }
+
+    /// Eye openness 1…0.1…1 over 0.16 s, every 3.8 s.
+    private static func blink(at date: Date) -> CGFloat {
+        let t = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3.8)
+        return t < 0.16 ? max(0.1, abs(t - 0.08) / 0.08) : 1
+    }
+
+    private func face(blink: CGFloat) -> some View {
+        let base = fill ?? look.color
+        let ink = look.isHalloween ? look.faceInk : Color.black.opacity(0.75)
+        return ZStack {
+            if look.isHalloween && outfit == .none {
+                RoundedRectangle(cornerRadius: size * 0.04).fill(Color(red: 0.36, green: 0.25, blue: 0.12))
+                    .frame(width: size * 0.1, height: size * 0.14).offset(x: size * 0.02, y: -size * 0.54)
+            }
+            RoundedRectangle(cornerRadius: size * 0.2, style: .continuous)
+                .fill(LinearGradient(colors: [base.mix(with: .white, 0.28), base, base.mix(with: .black, 0.14)], startPoint: .top, endPoint: .bottom))
+                .overlay(RoundedRectangle(cornerRadius: size * 0.2, style: .continuous).strokeBorder(Color.white.opacity(0.35), lineWidth: max(0.5, size * 0.02)))
+                .shadow(color: base.opacity(0.45), radius: size * 0.08, y: size * 0.04)
+            if look.isHalloween {
+                HStack(spacing: size * 0.3) {
+                    Capsule().fill(Color.black.opacity(0.1)).frame(width: size * 0.025, height: size * 0.7)
+                    Capsule().fill(Color.black.opacity(0.1)).frame(width: size * 0.025, height: size * 0.7)
+                }
+                VStack(spacing: size * 0.07) {
+                    HStack(spacing: size * 0.2) {
+                        Tri().fill(ink).frame(width: size * 0.17, height: size * 0.16).scaleEffect(y: blink)
+                        Tri().fill(ink).frame(width: size * 0.17, height: size * 0.16).scaleEffect(y: blink)
+                    }
+                    Zig().stroke(ink, style: StrokeStyle(lineWidth: max(1, size * 0.04), lineCap: .round, lineJoin: .round))
+                        .frame(width: size * 0.4, height: size * 0.1)
+                }
+                .shadow(color: look.faceInk.opacity(0.5), radius: size * 0.03)
+            } else {
+                VStack(spacing: size * 0.08) {
+                    HStack(spacing: size * 0.22) {
+                        Capsule().fill(ink).frame(width: size * 0.12, height: size * 0.14).scaleEffect(y: blink)
+                        Capsule().fill(ink).frame(width: size * 0.12, height: size * 0.14).scaleEffect(y: blink)
+                    }
+                    Capsule().fill(mouthColor).frame(width: size * 0.28, height: size * 0.08)
+                }
+            }
+            CostumeView(outfit: outfit, size: size)
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+private struct Zig: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let n = 6
+        for i in 0...n {
+            let pt = CGPoint(x: r.minX + r.width * CGFloat(i) / CGFloat(n), y: i % 2 == 0 ? r.minY : r.maxY)
+            if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+        }
+        return p
+    }
+}
+
+/// Vector costumes drawn on top of the body, sized relative to it.
+struct CostumeView: View {
+    var outfit: HolidayOutfit
+    var size: CGFloat
+
+    var body: some View {
+        let u = size
+        switch outfit {
+        case .none: EmptyView()
+        case .halloween:
+            ZStack {
+                Capsule().fill(Color(red: 0.2, green: 0.1, blue: 0.3)).frame(width: u * 0.8, height: u * 0.1).offset(y: -u * 0.46)
+                Tri().fill(Color(red: 0.25, green: 0.12, blue: 0.38)).frame(width: u * 0.46, height: u * 0.42).offset(y: -u * 0.66)
+                Rectangle().fill(Color.orange).frame(width: u * 0.34, height: u * 0.06).offset(y: -u * 0.5)
+            }
+        case .winter:
+            ZStack {
+                Capsule().fill(Color(red: 0.8, green: 0.2, blue: 0.25)).frame(width: u * 0.74, height: u * 0.3).offset(y: -u * 0.42)
+                Circle().fill(Color.white).frame(width: u * 0.16).offset(y: -u * 0.6)
+                Capsule().fill(Color.white.opacity(0.9)).frame(width: u * 0.8, height: u * 0.1).offset(y: -u * 0.3)
+            }
+        case .newYear:
+            ZStack {
+                Tri().fill(Color(red: 0.95, green: 0.78, blue: 0.25)).frame(width: u * 0.34, height: u * 0.5).offset(y: -u * 0.64).rotationEffect(.degrees(10))
+                Circle().fill(Color.pink).frame(width: u * 0.1).offset(x: u * 0.08, y: -u * 0.92)
+            }
+        case .eid:
+            Image(systemName: "moon.stars.fill").font(.system(size: u * 0.4)).foregroundStyle(Color(red: 0.98, green: 0.85, blue: 0.35)).offset(y: -u * 0.62)
+        case .crown:
+            Crown().fill(Color(red: 0.97, green: 0.8, blue: 0.2)).frame(width: u * 0.52, height: u * 0.3).offset(y: -u * 0.58)
+        case .shades:
+            HStack(spacing: u * 0.04) {
+                RoundedRectangle(cornerRadius: u * 0.05).fill(Color.black).frame(width: u * 0.3, height: u * 0.2)
+                RoundedRectangle(cornerRadius: u * 0.05).fill(Color.black).frame(width: u * 0.3, height: u * 0.2)
+            }.offset(y: -u * 0.02)
+        case .bow:
+            HStack(spacing: 0) {
+                Tri().fill(Color(red: 0.95, green: 0.35, blue: 0.5)).frame(width: u * 0.2, height: u * 0.2).rotationEffect(.degrees(90))
+                Tri().fill(Color(red: 0.95, green: 0.35, blue: 0.5)).frame(width: u * 0.2, height: u * 0.2).rotationEffect(.degrees(-90))
+            }.offset(x: u * 0.3, y: -u * 0.5)
+        }
+    }
+}
+
+private struct Tri: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.midX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+        p.closeSubpath()
+        return p
+    }
+}
+
+private struct Crown: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.width * 0.3, y: r.height * 0.5))
+        p.addLine(to: CGPoint(x: r.midX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.width * 0.7, y: r.height * 0.5))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+        p.closeSubpath()
+        return p
+    }
+}
 
 struct CompanionView: View {
     @EnvironmentObject var companionStore: CompanionStore
     var size: CGFloat = 32
 
+    private var look: CompanionLook { CompanionLook(rawValue: companionStore.profile?.appearanceID ?? "") ?? .boo }
+
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: size * 0.2)
-                .fill(pixelFill)
-                .frame(width: size, height: size)
-            // Simple pixel face
-            VStack(spacing: size * 0.08) {
-                HStack(spacing: size * 0.22) {
-                    Capsule().fill(Color.black.opacity(0.75)).frame(width: size * 0.12, height: eyeHeight)
-                    Capsule().fill(Color.black.opacity(0.75)).frame(width: size * 0.12, height: eyeHeight)
-                }
-                Capsule()
-                    .fill(mouthColor)
-                    .frame(width: size * 0.28, height: size * 0.08)
-            }
+            CompanionFace(look: look, size: size, mouthColor: mouthColor, outfit: companionStore.profile?.outfit ?? .none)
+                .saturation(restful ? 0.65 : 1)
             if companionStore.profile?.mood == .meeting {
                 Image(systemName: "headset")
                     .font(.system(size: size * 0.35))
                     .foregroundStyle(.white)
                     .offset(x: size * 0.28, y: -size * 0.28)
             }
-            outfitBadge
         }
         .help(moodHelp)
     }
 
-    private var eyeHeight: CGFloat {
-        let blink = companionStore.animationFrame == 2
-        return blink ? size * 0.04 : size * 0.14
-    }
-
-    private var pixelFill: Color {
-        switch companionStore.profile?.mood {
-        case .focusing: return BOOTheme.accent
-        case .fed: return BOOTheme.success
-        case .hungry: return BOOTheme.warning.opacity(0.85)
-        case .meeting: return Color(red: 0.35, green: 0.4, blue: 0.7)
-        case .resting, .timedBreak: return Color(red: 0.35, green: 0.32, blue: 0.42)
-        default: return Color(red: 0.55, green: 0.5, blue: 0.78)
-        }
+    /// Mood never repaints the body (that hid the chosen colour); resting just mutes it.
+    private var restful: Bool {
+        let m = companionStore.profile?.mood
+        return m == .resting || m == .timedBreak
     }
 
     private var mouthColor: Color {
         companionStore.profile?.mood == .hungry ? BOOTheme.warning : Color.black.opacity(0.55)
     }
 
-    @ViewBuilder
-    private var outfitBadge: some View {
-        if let outfit = companionStore.profile?.outfit, outfit != .none {
-            Text(outfitEmoji(outfit))
-                .font(.system(size: size * 0.35))
-                .offset(y: -size * 0.45)
-        }
-    }
-
-    private func outfitEmoji(_ o: HolidayOutfit) -> String {
-        switch o {
-        case .halloween: return "🎃"
-        case .winter: return "❄️"
-        case .newYear: return "✨"
-        case .eid: return "🌙"
-        case .none: return ""
-        }
-    }
-
     private var moodHelp: String {
         companionStore.profile?.mood.rawValue.uppercased() ?? "IDLE"
+    }
+}
+
+extension HolidayOutfit {
+    var title: String {
+        switch self {
+        case .none: return "None"
+        case .halloween: return "Witch"
+        case .winter: return "Beanie"
+        case .newYear: return "Party"
+        case .eid: return "Eid"
+        case .crown: return "Crown"
+        case .shades: return "Shades"
+        case .bow: return "Bow"
+        }
+    }
+}
+
+extension Color {
+    /// Blend toward another colour in sRGB.
+    func mix(with other: Color, _ t: Double) -> Color {
+        let a = NSColor(self).usingColorSpace(.sRGB) ?? .gray
+        let b = NSColor(other).usingColorSpace(.sRGB) ?? .gray
+        return Color(red: a.redComponent + (b.redComponent - a.redComponent) * t,
+                     green: a.greenComponent + (b.greenComponent - a.greenComponent) * t,
+                     blue: a.blueComponent + (b.blueComponent - a.blueComponent) * t)
     }
 }

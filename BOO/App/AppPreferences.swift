@@ -9,9 +9,6 @@ final class AppPreferences: ObservableObject {
     @Published var launchAtLogin: Bool {
         didSet { defaults.set(launchAtLogin, forKey: Keys.launchAtLogin) }
     }
-    @Published var startCollapsed: Bool {
-        didSet { defaults.set(startCollapsed, forKey: Keys.startCollapsed) }
-    }
     @Published var showCompanionCollapsed: Bool {
         didSet { defaults.set(showCompanionCollapsed, forKey: Keys.showCompanionCollapsed) }
     }
@@ -62,9 +59,6 @@ final class AppPreferences: ObservableObject {
     }
     @Published var pauseOnLockSleep: Bool {
         didSet { defaults.set(pauseOnLockSleep, forKey: Keys.pauseOnLockSleep) }
-    }
-    @Published var tasksBeforeMore: Int {
-        didSet { defaults.set(tasksBeforeMore, forKey: Keys.tasksBeforeMore) }
     }
     @Published var meetingLeadMinutes: Int {
         didSet { defaults.set(meetingLeadMinutes, forKey: Keys.meetingLeadMinutes) }
@@ -117,7 +111,6 @@ final class AppPreferences: ObservableObject {
 
     private enum Keys {
         static let launchAtLogin = "boo.launchAtLogin"
-        static let startCollapsed = "boo.startCollapsed"
         static let showCompanionCollapsed = "boo.showCompanionCollapsed"
         static let openOnHover = "boo.openOnHover"
         static let hoverDelayMs = "boo.hoverDelayMs"
@@ -134,7 +127,6 @@ final class AppPreferences: ObservableObject {
         static let autoStartBreak = "boo.autoStartBreak"
         static let autoStartNextFocus = "boo.autoStartNextFocus"
         static let pauseOnLockSleep = "boo.pauseOnLockSleep"
-        static let tasksBeforeMore = "boo.tasksBeforeMore"
         static let meetingLeadMinutes = "boo.meetingLeadMinutes"
         static let showEventTitles = "boo.showEventTitles"
         static let holidayOutfits = "boo.holidayOutfits"
@@ -156,10 +148,9 @@ final class AppPreferences: ObservableObject {
     init() {
         let d = UserDefaults.standard
         launchAtLogin = d.object(forKey: Keys.launchAtLogin) as? Bool ?? false
-        startCollapsed = d.object(forKey: Keys.startCollapsed) as? Bool ?? true
         showCompanionCollapsed = d.object(forKey: Keys.showCompanionCollapsed) as? Bool ?? true
         openOnHover = d.object(forKey: Keys.openOnHover) as? Bool ?? true
-        hoverDelayMs = d.object(forKey: Keys.hoverDelayMs) as? Double ?? 350
+        hoverDelayMs = d.object(forKey: Keys.hoverDelayMs) as? Double ?? 100
         followActiveDisplay = d.object(forKey: Keys.followActiveDisplay) as? Bool ?? false
         showDockIcon = d.object(forKey: Keys.showDockIcon) as? Bool ?? true
         showMenuBarIcon = d.object(forKey: Keys.showMenuBarIcon) as? Bool ?? true
@@ -173,7 +164,6 @@ final class AppPreferences: ObservableObject {
         autoStartBreak = d.object(forKey: Keys.autoStartBreak) as? Bool ?? false
         autoStartNextFocus = d.object(forKey: Keys.autoStartNextFocus) as? Bool ?? false
         pauseOnLockSleep = d.object(forKey: Keys.pauseOnLockSleep) as? Bool ?? true
-        tasksBeforeMore = d.object(forKey: Keys.tasksBeforeMore) as? Int ?? 8
         meetingLeadMinutes = d.object(forKey: Keys.meetingLeadMinutes) as? Int ?? 5
         showEventTitles = d.object(forKey: Keys.showEventTitles) as? Bool ?? true
         holidayOutfits = d.object(forKey: Keys.holidayOutfits) as? Bool ?? false

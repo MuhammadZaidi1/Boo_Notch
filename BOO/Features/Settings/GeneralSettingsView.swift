@@ -20,11 +20,12 @@ struct GeneralSettingsView: View {
                 if let err = loginItem.lastError {
                     Text(err).foregroundStyle(.red).font(.caption)
                 }
-                Toggle("Start collapsed", isOn: $preferences.startCollapsed)
                 Toggle("Show companion when collapsed", isOn: $preferences.showCompanionCollapsed)
+                Text("Shows your buddy in the closed notch. Hover it (or the notch) to open, when “Open notch on hover” is on.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Toggle("Open notch on hover", isOn: $preferences.openOnHover)
                 if preferences.openOnHover {
-                    Slider(value: $preferences.hoverDelayMs, in: 100...1000, step: 50) {
+                    Slider(value: $preferences.hoverDelayMs, in: 0...600, step: 25) {
                         Text("Hover delay \(Int(preferences.hoverDelayMs)) ms")
                     }
                 }
@@ -50,6 +51,7 @@ struct GeneralSettingsView: View {
                     .foregroundStyle(.secondary)
             }
             .formStyle(.grouped)
+            .scrollDisabled(true)
         }
     }
 }

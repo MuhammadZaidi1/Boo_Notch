@@ -43,6 +43,12 @@ final class KeepAwakeManager: ObservableObject {
         }
     }
 
+    /// Re-applies the assertion type when "Keep the screen on" changes mid-session.
+    func refreshAssertion() {
+        guard isActive, let ends = endsAt else { return }
+        start(durationHours: max(0.01, ends.timeIntervalSinceNow / 3600))
+    }
+
     func stop() {
         if assertionID != 0 {
             IOPMAssertionRelease(assertionID)

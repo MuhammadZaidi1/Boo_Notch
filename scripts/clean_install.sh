@@ -6,13 +6,18 @@ echo "==> Quitting any running BOO…"
 pkill -x BOO 2>/dev/null || true
 sleep 0.5
 pkill -9 -x BOO 2>/dev/null || true
+sleep 0.2
 
-echo "==> Removing old installs…"
+echo "==> Removing ALL known BOO.app copies…"
 rm -rf "/Applications/BOO.app"
 rm -rf "$ROOT/dist/BOO.app"
 rm -rf "$ROOT/dist/dmg-root"
-# Stale launch services / local copies users may have opened
+rm -rf "$ROOT/dist/build/Build/Products/Release/BOO.app"
+rm -rf "$ROOT/dist/build/Build/Products/Debug/BOO.app"
 rm -rf "$HOME/Desktop/BOO.app" 2>/dev/null || true
+rm -rf "$HOME/Downloads/BOO.app" 2>/dev/null || true
+# Stale Xcode DerivedData copies that Launch Services sometimes prefers
+find "$HOME/Library/Developer/Xcode/DerivedData" -maxdepth 3 -type d -name "BOO.app" -exec rm -rf {} + 2>/dev/null || true
 
 echo "==> Building Release + DMG…"
 "$ROOT/scripts/package_dmg.sh"
@@ -23,6 +28,9 @@ cp -R /Applications/BOO.app "$ROOT/dist/BOO.app"
 
 echo "==> Refreshing Launch Services…"
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/BOO.app || true
+# Unregister stale paths if still indexed
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u \
+  "$HOME/Library/Developer/Xcode/DerivedData" 2>/dev/null || true
 
 VERSION=$(defaults read /Applications/BOO.app/Contents/Info CFBundleShortVersionString 2>/dev/null || echo "?")
 BUILD=$(defaults read /Applications/BOO.app/Contents/Info CFBundleVersion 2>/dev/null || echo "?")

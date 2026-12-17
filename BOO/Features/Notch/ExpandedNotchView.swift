@@ -19,16 +19,19 @@ struct ExpandedNotchView: View {
                     ScrollView(.vertical, showsIndicators: false) {
                         LazyVGrid(columns: gridItems, spacing: 10) {
                             TasksCardView()
-                                .frame(minHeight: cardMinHeight(columns: columns, height: geo.size.height))
+                                .frame(height: cardMinHeight(columns: columns, height: geo.size.height))
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            FocusCardView()
-                                .frame(minHeight: cardMinHeight(columns: columns, height: geo.size.height))
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            VStack(spacing: 10) {
+                                FocusCardView()
+                                RemindersCardView(reminders: container.calendarSyncService.reminders)
+                            }
+                            .frame(height: cardMinHeight(columns: columns, height: geo.size.height))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                             NotepadCardView()
-                                .frame(minHeight: cardMinHeight(columns: columns, height: geo.size.height))
+                                .frame(height: cardMinHeight(columns: columns, height: geo.size.height))
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                             CalendarCardView()
-                                .frame(minHeight: cardMinHeight(columns: columns, height: geo.size.height))
+                                .frame(height: cardMinHeight(columns: columns, height: geo.size.height))
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                         }
                         .frame(maxWidth: .infinity)
@@ -57,7 +60,7 @@ struct ExpandedNotchView: View {
                 BuddyPassView(onClose: { showBuddyPass = false })
                     .environmentObject(companionStore)
                     .environmentObject(buddyPass)
-                    .frame(maxWidth: min(520, 900))
+                    .frame(maxWidth: 420)
                     .padding(20)
             }
         }
@@ -72,12 +75,12 @@ struct ExpandedNotchView: View {
     private func cardMinHeight(columns: Int, height: CGFloat) -> CGFloat {
         let rows = columns == 4 ? 1 : (columns == 2 ? 2 : 4)
         let available = max(height - 8, 140)
-        return max(150, available / CGFloat(rows) - 10)
+        return max(150, available / CGFloat(rows) - 28)
     }
 
     private var header: some View {
         HStack(spacing: 10) {
-            CompanionView(size: 28)
+            Image(nsImage: BOOIcon.image(size: 28)).resizable().frame(width: 28, height: 28)
             VStack(alignment: .leading, spacing: 1) {
                 Text(companionStore.profile?.name ?? "BOO")
                     .font(.system(size: 13, weight: .bold))

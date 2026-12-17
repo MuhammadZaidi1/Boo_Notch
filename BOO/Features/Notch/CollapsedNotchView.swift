@@ -31,12 +31,15 @@ struct CollapsedNotchView: View {
                         .font(BOOTheme.pixelLabel)
                         .foregroundStyle(BOOTheme.secondaryText)
                         .lineLimit(1)
+                        .truncationMode(.tail)
+                        .layoutPriority(-1)
                 }
             }
-            Spacer(minLength: 0)
         }
+        // Fixed-width pill: content is centred and only grows (leftwards/rightwards) as the task text
+        // needs room; the text is the only flexible part and truncates at the pill edge.
         .padding(.horizontal, 14)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         .background(
             Capsule()
                 .fill(BOOTheme.panelBackground.opacity(0.94))
@@ -46,7 +49,7 @@ struct CollapsedNotchView: View {
     }
 
     private func shortTitle(_ s: String) -> String {
-        s.count > 22 ? String(s.prefix(20)) + "…" : s
+        s
     }
 
     private var timerLabel: String {

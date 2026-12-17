@@ -3,30 +3,36 @@ import AppKit
 
 struct NotchRootView: View {
     @EnvironmentObject var container: DependencyContainer
-    @EnvironmentObject var preferences: AppPreferences
-    @State private var expanded = false
 
     var body: some View {
-        Group {
-            if expanded {
+        NotchStage(state: container.notchWindowController.state)
+    }
+}
+
+/// The window animates its own size. The expanded card sits at its final size inside it and is revealed
+/// by the growing window, over a solid underlay, so no intermediate "oval" (the faded pill over a cropped
+/// card) is ever drawn: the pill disappears the instant the card mounts, and returns the instant it unmounts.
+private struct NotchStage: View {
+    @ObservedObject var state: NotchState
+    @EnvironmentObject var container: DependencyContainer
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            if state.contentMounted {
+                BOOTheme.panelBackground
                 ExpandedNotchView()
+                    .frame(width: state.expandedSize.width, height: state.expandedSize.height, alignment: .top)
+                    .opacity(state.expanded ? 1 : 0)
+                    .animation(state.expanded ? .easeOut(duration: 0.18).delay(0.08) : .easeIn(duration: 0.08), value: state.expanded)
+                    .allowsHitTesting(state.expanded)
             } else {
                 CollapsedNotchView()
                     .contentShape(Capsule())
-                    .onTapGesture {
-                        container.notchWindowController.showExpanded()
-                    }
+                    .onTapGesture { container.notchWindowController.showExpanded() }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.clear)
-        // Hover expand/collapse is owned by NotchWindowController's NSTrackingArea
-        // so it doesn't flicker when the pointer crosses SwiftUI child views.
-        .onReceive(NotificationCenter.default.publisher(for: .booNotchExpansionChanged)) { note in
-            expanded = (note.object as? Bool) ?? false
-        }
-        .onAppear {
-            expanded = container.notchWindowController.isExpanded
-        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .transaction { $0.animation = nil }
+        .clipShape(RoundedRectangle(cornerRadius: BOOTheme.panelCorner, style: .continuous))
     }
 }

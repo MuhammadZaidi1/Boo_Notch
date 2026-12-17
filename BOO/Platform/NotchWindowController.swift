@@ -58,7 +58,7 @@ final class NotchWindowController: NSObject {
     private func collapsedRect() -> NSRect {
         let spec = collapsedSpec()
         let geo = screenGeometry.primaryGeometry(followActive: preferences.followActiveDisplay)
-        let pill: CGFloat = spec.music ? (geo.hasNotch ? geo.notchWidth + 60 : 200) : (spec.capsuleWidth > 0 ? 0 : 180)
+        let pill: CGFloat = spec.music ? (geo.hasNotch ? geo.notchWidth + 76 : 200) : (spec.capsuleWidth > 0 ? 0 : 180)
         var frame = screenGeometry.collapsedFrame(followActive: preferences.followActiveDisplay, contentWidth: pill)
         let capsule = max(0, spec.capsuleWidth)
         if state.capsuleWidth != capsule { state.capsuleWidth = capsule }

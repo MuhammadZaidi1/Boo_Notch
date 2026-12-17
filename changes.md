@@ -68,6 +68,11 @@ Reference: `Screen Recording 2026-12-18 at 3.11.51 AM.mov` (shape grows first, t
 - Not verified: play/pause and seek against a live Spotify/Music session (I did not touch your player). The handler mechanism itself was tested separately and works (returned the right value, re-run takes microseconds).
 - Not changed: the lyrics refresh rate, the music pill layout.
 
+## 11. Pill icon spacing and completed tasks
+- Music pill: icon side padding 8 → 13 and pill width notch + 60 → notch + 76 pt, so the artwork and waves sit inside the rounded ends (`MusicPlayerView.swift`, `NotchWindowController.swift`).
+- Tasks (`TaskService.swift`): when "Keep completed tasks in the list" is off, a task you complete now stays listed, struck through, for 3 s, then fades out of the list. It is hidden, not deleted: Insights and the task data are unchanged. Reopening it inside the 3 s works as before. With the setting on, nothing changes.
+- New test `testCompletedTaskLingersThreeSecondsWhenHidden`.
+
 ## Tests
 - New: `testFeatureTogglesAndPresets` in `UsageAndCalendarTests.swift`. All 21 unit tests pass.
 

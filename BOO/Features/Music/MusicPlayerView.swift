@@ -189,7 +189,7 @@ struct CollapsedMusicView: View {
                 container.notchWindowController.suppressHoverExpand = h
             }
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 13) // keep the icons off the rounded outer ends
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(NotchBlobBackground(bottomRadius: 14))
     }

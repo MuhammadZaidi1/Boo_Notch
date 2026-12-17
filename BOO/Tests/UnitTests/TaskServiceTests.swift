@@ -44,4 +44,18 @@ final class TaskServiceTests: XCTestCase {
         XCTAssertFalse(a.isActiveFocus)
         XCTAssertTrue(b.isActiveFocus)
     }
+
+    func testCompletedTaskLingersThreeSecondsWhenHidden() async throws {
+        let key = "boo.showCompletedTasks"
+        let saved = UserDefaults.standard.object(forKey: key)
+        UserDefaults.standard.set(false, forKey: key)
+        defer { if let saved { UserDefaults.standard.set(saved, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) } }
+        let service = TaskService(modelContext: PersistenceController(inMemory: true).mainContext)
+        service.addTask(title: "Quick")
+        service.complete(service.listedTasks[0])
+        XCTAssertEqual(service.listedTasks.count, 1) // still shown (struck through)
+        try await Task.sleep(for: .seconds(3.4))
+        XCTAssertEqual(service.listedTasks.count, 0) // then gone, data kept
+        XCTAssertEqual(service.tasks.count, 1)
+    }
 }

@@ -1,11 +1,14 @@
 import Foundation
 import SwiftData
 import Combine
+import SwiftUI
 
 @MainActor
 final class TaskService: ObservableObject {
     private let modelContext: ModelContext
     @Published private(set) var tasks: [TaskItem] = []
+    /// Tasks completed while "keep completed" is off stay listed (struck through) for a few seconds, then drop out.
+    @Published private var lingering: Set<UUID> = []
     var showCompleted: Bool { UserDefaults.standard.object(forKey: "boo.showCompletedTasks") as? Bool ?? true }
 
     init(modelContext: ModelContext) {
@@ -58,6 +61,15 @@ final class TaskService: ObservableObject {
         task.updatedAt = Date()
         save()
         refresh()
+        if !showCompleted { linger(task.id) }
+    }
+
+    private func linger(_ id: UUID) {
+        lingering.insert(id)
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(3))
+            withAnimation(.easeOut(duration: 0.25)) { _ = lingering.remove(id) }
+        }
     }
 
     func reopen(_ task: TaskItem) {
@@ -137,7 +149,7 @@ final class TaskService: ObservableObject {
 
     /// Completed tasks keep their original position (struck through), unless hidden in Settings.
     var listedTasks: [TaskItem] {
-        tasks.filter { showCompleted || !$0.isCompleted }
+        tasks.filter { showCompleted || !$0.isCompleted || lingering.contains($0.id) }
             .sorted { ($0.sortOrder, $0.createdAt) < ($1.sortOrder, $1.createdAt) }
     }
 

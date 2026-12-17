@@ -14,6 +14,7 @@ final class ClaudeUsageProvider: UsageProvider {
     let connection = CLIConnection(
         cliName: "claude", extraPaths: [NSHomeDirectory() + "/.claude/local/claude"], loginArgs: ["auth", "login"],
         banner: "Signing in to Claude Code for BOO…", installURL: URL(string: "https://claude.com/product/claude-code"),
+        installCommand: "curl -fsSL https://claude.ai/install.sh | bash",
         hasCredentials: { ClaudeUsageProvider.hasCredentials() }, signedIn: { ClaudeUsageProvider.isSignedIn($0) })
 
     init() { Self.removeLegacyStatusLine() }

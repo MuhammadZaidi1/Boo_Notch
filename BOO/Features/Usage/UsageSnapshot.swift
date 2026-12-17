@@ -139,13 +139,19 @@ enum CLITools {
 
     /// Runs `cli args` in a Terminal window so the user can complete an interactive sign-in.
     @MainActor static func openTerminal(running cli: String, args: [String], banner: String) throws {
-        func q(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+        try openTerminal(shell: ([cli] + args).map(shellQuote).joined(separator: " "), banner: banner)
+    }
+
+    nonisolated static func shellQuote(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+
+    /// Runs a shell snippet in a visible Terminal window, so the user sees exactly what is being run.
+    @MainActor static func openTerminal(shell command: String, banner: String) throws {
         let script = """
         #!/bin/zsh
         clear
-        echo \(q(banner))
+        echo \(shellQuote(banner))
         echo
-        \(([cli] + args).map(q).joined(separator: " "))
+        \(command)
         echo
         echo "Finished. You can close this window and go back to BOO."
         """
@@ -170,17 +176,20 @@ final class CLIConnection: ObservableObject {
     private let loginArgs: [String]
     private let banner: String
     private let installURL: URL?
+    /// Shell command that installs the CLI. When set, Connect runs it (then the sign-in) in Terminal instead of opening a web page.
+    private let installCommand: String?
     private let hasCredentials: @Sendable () -> Bool
     private let signedIn: @Sendable (String) -> Bool
     private var task: Task<Void, Never>?
 
-    init(cliName: String, extraPaths: [String] = [], loginArgs: [String], banner: String, installURL: URL? = nil,
+    init(cliName: String, extraPaths: [String] = [], loginArgs: [String], banner: String, installURL: URL? = nil, installCommand: String? = nil,
          hasCredentials: @escaping @Sendable () -> Bool = { false }, signedIn: @escaping @Sendable (String) -> Bool) {
         self.cliName = cliName
         self.extraPaths = extraPaths
         self.loginArgs = loginArgs
         self.banner = banner
         self.installURL = installURL
+        self.installCommand = installCommand
         self.hasCredentials = hasCredentials
         self.signedIn = signedIn
     }
@@ -225,6 +234,23 @@ final class CLIConnection: ObservableObject {
         var cli = await cliPath()
         if await authorized(cli) { state = .connected; return }
         state = .waiting
+        if cli == nil, let installCommand {
+            // Not installed, and we know how to install it: one Terminal window installs the CLI, then signs in.
+            detail = "Installing \(cliName) in Terminal…"
+            let login = (["\"$HOME/.local/bin/\(cliName)\""] + loginArgs.map(CLITools.shellQuote)).joined(separator: " ")
+            do { try CLITools.openTerminal(shell: "\(installCommand) && \(login)", banner: banner) } catch {
+                usageLog.error("Opening Terminal failed: \(error.localizedDescription)")
+                state = .failed("Couldn’t open Terminal.")
+                return
+            }
+            for _ in 0..<300 { // up to 10 minutes
+                try? await Task.sleep(for: .seconds(2))
+                if Task.isCancelled { return }
+                if await authorized(await cliPath()) { state = .connected; return }
+            }
+            state = .failed("Sign-in wasn’t completed. Press Connect to try again.")
+            return
+        }
         if cli == nil {
             // Not installed: open the install page, then carry on by itself once the CLI (or a login) appears.
             detail = "Install \(cliName) to continue…"

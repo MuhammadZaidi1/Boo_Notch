@@ -4,12 +4,6 @@ import SwiftUI
 
 @MainActor
 final class UsageAndCalendarTests: XCTestCase {
-    func testUsageUnknownNotZero() async throws {
-        let snap = try await CursorUsageProvider().refreshUsage()
-        XCTAssertEqual(snap.freshness, .unavailable)
-        XCTAssertTrue(snap.windows.isEmpty || snap.windows.allSatisfy { $0.usedPercent == nil })
-    }
-
     func testCalendarDedup() {
         let a = CalendarEventDTO(
             dedupeKey: "a", eventID: "1", calendarID: "c", source: "eventkit",
@@ -125,5 +119,35 @@ final class UsageAndCalendarTests: XCTestCase {
         a.volume = 0; b.volume = 0
         XCTAssertTrue(a.play())
         XCTAssertTrue(b.play(), "an independent copy must start even while another completion sound is playing")
+    }
+
+    func testCodexAPIParsesWindowsByRealLength() {
+        let now = Date()
+        let obj: [String: Any] = ["plan_type": "plus", "rate_limit": [
+            "primary_window": ["used_percent": 40, "limit_window_seconds": 18_000, "reset_after_seconds": 600],
+            "secondary_window": ["used_percent": 10, "limit_window_seconds": 604_800, "reset_at": now.timeIntervalSince1970 + 3600]]]
+        let snap = CodexUsageProvider.snapshot(fromAPI: obj, now: now)
+        XCTAssertEqual(snap?.windows.map(\.name), ["5-hour session", "Weekly"])
+        XCTAssertEqual(snap?.planLabel, "Plus")
+        XCTAssertNil(CodexUsageProvider.snapshot(fromAPI: ["rate_limit": [:]], now: now))
+    }
+
+    func testCursorSummaryParsesPlanPercentages() {
+        let obj: [String: Any] = ["membershipType": "pro_student", "billingCycleEnd": "2099-01-01T00:00:00.000Z",
+                                  "individualUsage": ["plan": ["totalPercentUsed": 100, "autoPercentUsed": 40, "apiPercentUsed": 100]]]
+        let snap = CursorUsageProvider.snapshot(from: obj, now: Date())
+        XCTAssertEqual(snap?.windows.map(\.name), ["Total", "Auto", "API"])
+        XCTAssertEqual(snap?.planLabel, "Pro Student")
+        XCTAssertNotNil(snap?.windows.first?.resetsAt)
+        XCTAssertNil(CursorUsageProvider.snapshot(from: [:], now: Date()))
+    }
+
+    func testLyricsParsing() {
+        let lrc = "[ar:Someone]\n[00:12.50]First line\n[00:20.00][01:05.25]Chorus\n[01:30.00]"
+        let lines = NowPlayingService.parseLRC(lrc)
+        XCTAssertEqual(lines.map(\.text), ["First line", "Chorus", "Chorus", ""])
+        XCTAssertEqual(lines[2].time, 65.25, accuracy: 0.001)
+        XCTAssertEqual(NowPlayingService.parseLyrics(["plainLyrics": "hello"]), .plain("hello"))
+        XCTAssertEqual(NowPlayingService.parseLyrics(["instrumental": true]), .unavailable)
     }
 }

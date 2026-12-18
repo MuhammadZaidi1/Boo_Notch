@@ -6,7 +6,8 @@ import AppKit
 /// Connecting uses Claude Code's own sign-in (`claude auth login`, run in Terminal); BOO never sees a password.
 /// Usage is read with the access token Claude Code keeps in the login keychain, from Anthropic's usage endpoint
 /// for subscription limits. That endpoint is not publicly documented, so a failure shows as "unavailable" rather
-/// than a made-up number. BOO never refreshes or rewrites the token and never logs it.
+/// than a made-up number. BOO never refreshes or rewrites the token itself (an expired one is renewed by asking
+/// Claude Code, see `renewedToken`) and never logs it.
 @MainActor
 final class ClaudeUsageProvider: UsageProvider {
     let providerID: UsageProviderID = .claude
@@ -77,27 +78,51 @@ final class ClaudeUsageProvider: UsageProvider {
 
     private struct Unreachable: Error {}
 
+    /// Last time BOO asked Claude Code to renew its token; renewal starts a CLI process, so it runs at most every 10 minutes.
+    private var lastRenewal = Date.distantPast
+
+    /// Claude Code renews its token only while it runs, so after a few idle hours the stored one has expired.
+    /// `/usage` is a local command (no model call, no usage spent) that makes Claude Code renew and save a fresh token;
+    /// `auth status` only reports and never renews. BOO still never touches the refresh token itself.
+    private func renewedToken(_ cli: String) async -> String? {
+        guard Date().timeIntervalSince(lastRenewal) > 600 else { return nil }
+        lastRenewal = Date()
+        return await Task.detached(priority: .utility) { () -> String? in
+            ClaudeCredentialReader.shared.forget()
+            _ = CLITools.run(cli, ["-p", "/usage"], timeout: 60)
+            return Self.keychainToken()
+        }.value
+    }
+
+    private static func fetchUsage(_ token: String) async -> (Data, HTTPURLResponse)? {
+        var req = URLRequest(url: URL(string: "https://api.anthropic.com/api/oauth/usage")!)
+        req.timeoutInterval = 15
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        req.setValue("oauth-2025-04-20", forHTTPHeaderField: "anthropic-beta")
+        guard let (data, resp) = try? await URLSession.shared.data(for: req), let http = resp as? HTTPURLResponse else { return nil }
+        return (data, http)
+    }
+
     func refreshUsage() async throws -> UsageSnapshot {
         guard let cli = await connection.cliPath() else {
             connection.mark(.notInstalled)
             return Self.empty(.setupRequired, "Claude Code isn’t installed.")
         }
-        // An expired token is renewed by Claude Code itself; asking it for its status gives it the chance.
-        let token = await Task.detached(operation: { () -> String? in
-            Self.keychainToken() ?? (Self.isSignedIn(cli) ? Self.keychainToken() : nil)
-        }).value
+        var token = await Task.detached(operation: { Self.keychainToken() }).value
+        if token == nil { token = await renewedToken(cli) }
         guard let token else {
             let signedIn = await Task.detached(operation: { Self.isSignedIn(cli) }).value
             connection.mark(signedIn ? .connected : .signedOut)
             usageLog.info("Claude token unavailable (signedIn=\(signedIn))")
             return Self.empty(signedIn ? .unavailable : .setupRequired, "no token")
         }
-        var req = URLRequest(url: URL(string: "https://api.anthropic.com/api/oauth/usage")!)
-        req.timeoutInterval = 15
-        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        req.setValue("oauth-2025-04-20", forHTTPHeaderField: "anthropic-beta")
-        guard let (data, resp) = try? await URLSession.shared.data(for: req), let http = resp as? HTTPURLResponse else {
+        guard var (data, http) = await Self.fetchUsage(token) else {
             throw Unreachable() // offline: keep the last good snapshot
+        }
+        // A token can be rejected before its stated expiry (renewed elsewhere, revoked): renew once and retry.
+        if http.statusCode == 401 || http.statusCode == 403, let fresh = await renewedToken(cli), fresh != token,
+           let retry = await Self.fetchUsage(fresh) {
+            (data, http) = retry
         }
         if http.statusCode == 401 || http.statusCode == 403 {
             ClaudeCredentialReader.shared.forget()

@@ -132,9 +132,14 @@ private struct LyricsView: View {
             Text("Lyrics not available").font(.system(size: 14, weight: .medium)).foregroundStyle(BOOTheme.secondaryText)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .plain(let text):
-            ScrollView(showsIndicators: false) {
-                Text(text).font(.system(size: 14, weight: .medium)).foregroundStyle(BOOTheme.primaryText.opacity(0.85))
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+            VStack(alignment: .leading, spacing: 6) {
+                // Only untimed lyrics exist for this recording, so they can't follow the song; say so instead of looking stuck.
+                Label("Not timed for this version", systemImage: "clock.badge.xmark")
+                    .font(.system(size: 11, weight: .medium)).foregroundStyle(BOOTheme.secondaryText)
+                ScrollView(showsIndicators: false) {
+                    Text(text).font(.system(size: 14, weight: .medium)).foregroundStyle(BOOTheme.primaryText.opacity(0.85))
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+                }
             }
         case .synced(let lines):
             SyncedLyricsView(lines: lines)
@@ -148,8 +153,8 @@ private struct SyncedLyricsView: View {
     @EnvironmentObject var music: NowPlayingService
     let lines: [LyricLine]
     @State private var current: Int?
-    /// Light a line up this much before it is sung, so the eye lands on it as the voice does.
-    private static let lead = 0.2
+    /// Seconds a line lights up before its timestamp. 0: early highlights read as lyrics running ahead of the song.
+    private static let lead = 0.0
 
     private struct Key: Equatable { let playing: Bool; let lines: [LyricLine] }
 

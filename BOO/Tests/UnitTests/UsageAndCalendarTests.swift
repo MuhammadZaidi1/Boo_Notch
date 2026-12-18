@@ -150,6 +150,11 @@ final class UsageAndCalendarTests: XCTestCase {
         XCTAssertEqual(lines[2].time, 65.25, accuracy: 0.001)
         XCTAssertEqual(NowPlayingService.parseLyrics(["plainLyrics": "hello"]), .plain("hello"))
         XCTAssertEqual(NowPlayingService.parseLyrics(["instrumental": true]), .unavailable)
+        // Timed fallback: only a recording within 2 s of the song's length counts.
+        let results: [[String: Any]] = [["duration": 196, "syncedLyrics": "[00:10.24]far"], ["duration": 193.5, "plainLyrics": "x"],
+                                        ["duration": 191, "syncedLyrics": "[00:09.00]near"]]
+        XCTAssertEqual(NowPlayingService.timedMatch(in: results, duration: 192)?.first?.text, "near")
+        XCTAssertNil(NowPlayingService.timedMatch(in: Array(results.prefix(2)), duration: 192))
     }
 
     func testFeatureTogglesAndPresets() {

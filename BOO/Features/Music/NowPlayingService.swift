@@ -271,16 +271,42 @@ final class NowPlayingService: ObservableObject {
 
     /// LRCLIB is a free lyrics database that needs no account. It receives the song, artist and length, nothing else.
     private nonisolated static func fetchLyrics(for t: NowTrack) async -> LyricsState {
-        var c = URLComponents(string: "https://lrclib.net/api/get")!
-        c.queryItems = [.init(name: "track_name", value: t.title), .init(name: "artist_name", value: t.artist),
-                        .init(name: "album_name", value: t.album), .init(name: "duration", value: String(Int(t.duration)))]
+        let found: LyricsState
+        switch await lrclib("get", [("track_name", t.title), ("artist_name", t.artist), ("album_name", t.album), ("duration", String(Int(t.duration)))]) {
+        case nil: return .hidden
+        case let (404, _)?: found = .unavailable
+        case let (200, data)?: found = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any]).map(parseLyrics) ?? .hidden
+        default: return .hidden
+        }
+        if case .synced = found { return found }
+        // The exact entry often has no timings (covers, re-releases): look for a timed entry of the same recording.
+        let base = t.title.components(separatedBy: " - ").first ?? t.title // "Song - Cover", "Song - Remastered 2011"
+        guard case let (200, data)? = await lrclib("search", [("track_name", base), ("artist_name", t.artist)]),
+              let results = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]],
+              let lines = timedMatch(in: results, duration: t.duration) else { return found }
+        return .synced(lines)
+    }
+
+    private nonisolated static func lrclib(_ path: String, _ query: [(String, String)]) async -> (Int, Data)? {
+        var c = URLComponents(string: "https://lrclib.net/api/\(path)")!
+        c.queryItems = query.map { URLQueryItem(name: $0.0, value: $0.1) }
         var req = URLRequest(url: c.url!)
         req.timeoutInterval = 10
         req.setValue("BOO notch companion", forHTTPHeaderField: "User-Agent")
-        guard let (data, resp) = try? await URLSession.shared.data(for: req), let code = (resp as? HTTPURLResponse)?.statusCode else { return .hidden }
-        if code == 404 { return .unavailable }
-        guard code == 200, let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return .hidden }
-        return parseLyrics(obj)
+        guard let (data, resp) = try? await URLSession.shared.data(for: req), let code = (resp as? HTTPURLResponse)?.statusCode else { return nil }
+        return (code, data)
+    }
+
+    /// The first timed result for the same recording. Within 2 s of the song's length, as lrclib's own exact match:
+    /// timings from a longer or shorter version (another intro, an edit) would run ahead of or behind the song.
+    nonisolated static func timedMatch(in results: [[String: Any]], duration: TimeInterval) -> [LyricLine]? {
+        for r in results {
+            guard let d = (r["duration"] as? NSNumber)?.doubleValue, abs(d - duration) <= 2,
+                  let lrc = r["syncedLyrics"] as? String else { continue }
+            let lines = parseLRC(lrc)
+            if !lines.isEmpty { return lines }
+        }
+        return nil
     }
 
     nonisolated static func parseLyrics(_ obj: [String: Any]) -> LyricsState {

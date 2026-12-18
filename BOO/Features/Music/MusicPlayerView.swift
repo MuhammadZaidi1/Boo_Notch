@@ -137,27 +137,57 @@ private struct LyricsView: View {
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
             }
         case .synced(let lines):
-            TimelineView(.animation(minimumInterval: 0.4, paused: !music.isPlaying)) { ctx in
-                let now = music.position(at: ctx.date)
-                let current = lines.lastIndex { $0.time <= now + 0.2 }
-                ScrollViewReader { proxy in
-                    ScrollView(showsIndicators: false) {
-                        VStack(alignment: .leading, spacing: 10) {
-                            ForEach(Array(lines.enumerated()), id: \.offset) { i, l in
-                                Text(l.text.isEmpty ? "♪" : l.text)
-                                    .font(.system(size: i == current ? 17 : 14, weight: i == current ? .bold : .medium))
-                                    .foregroundStyle(i == current ? BOOTheme.primaryText : BOOTheme.secondaryText.opacity(0.8))
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .id(i)
-                            }
-                        }
-                        .padding(.vertical, 60)
-                    }
-                    .onChange(of: current) { _, new in
-                        if let new { withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo(new, anchor: .center) } }
+            SyncedLyricsView(lines: lines)
+        }
+    }
+}
+
+/// Lines highlight on time: a task sleeps until the next line starts instead of redrawing the whole list on a timer.
+/// It exists only while the open notch shows the music tab, and stops while the song is paused.
+private struct SyncedLyricsView: View {
+    @EnvironmentObject var music: NowPlayingService
+    let lines: [LyricLine]
+    @State private var current: Int?
+    /// Light a line up this much before it is sung, so the eye lands on it as the voice does.
+    private static let lead = 0.2
+
+    private struct Key: Equatable { let playing: Bool; let lines: [LyricLine] }
+
+    private func index(at t: TimeInterval) -> Int? { lines.lastIndex { $0.time <= t + Self.lead } }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(lines.indices, id: \.self) { i in
+                        Text(lines[i].text.isEmpty ? "♪" : lines[i].text)
+                            .font(.system(size: i == current ? 17 : 14, weight: i == current ? .bold : .medium))
+                            .foregroundStyle(i == current ? BOOTheme.primaryText : BOOTheme.secondaryText.opacity(0.8))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .id(i)
                     }
                 }
+                .padding(.vertical, 60)
             }
+            .onAppear {
+                // Open on the line being sung, not at the top of the song.
+                current = index(at: music.position())
+                if let c = current { DispatchQueue.main.async { proxy.scrollTo(c, anchor: .center) } }
+            }
+            .onChange(of: current) { _, new in
+                if let new { withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo(new, anchor: .center) } }
+            }
+        }
+        .task(id: Key(playing: music.isPlaying, lines: lines)) {
+            repeat {
+                let now = music.position()
+                let i = index(at: now)
+                if i != current { current = i }
+                guard music.isPlaying else { return }
+                // Wake when the next line starts; never sleep past 0.5 s, so a seek is caught quickly.
+                let untilNext = lines.first { $0.time > now + Self.lead }.map { $0.time - Self.lead - now } ?? 0.5
+                try? await Task.sleep(for: .seconds(min(max(untilNext, 0.02), 0.5)))
+            } while !Task.isCancelled
         }
     }
 }

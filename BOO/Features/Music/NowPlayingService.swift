@@ -114,8 +114,8 @@ final class NowPlayingService: ObservableObject {
         }
     }
 
-    private func apply(_ found: (NowTrack, Bool, TimeInterval)?) {
-        guard let (t, playing, pos) = found else {
+    private func apply(_ found: (NowTrack, Bool, TimeInterval, Date)?) {
+        guard let (t, playing, pos, readAt) = found else {
             if track != nil { track = nil; artwork = nil; lyrics = .hidden; detailTask?.cancel() }
             isPlaying = false; showInCollapsed = false
             return
@@ -132,7 +132,8 @@ final class NowPlayingService: ObservableObject {
         }
         if nowPlaying { lastPlayingAt = Date() }
         if isPlaying != nowPlaying { isPlaying = nowPlaying }
-        if Date() >= holdSeekUntil, Date() >= holdPlayingUntil { basePosition = pos; baseDate = Date() }
+        // Anchor at the moment the player reported the position, not when the answer got back here (that lag put lyrics behind).
+        if Date() >= holdSeekUntil, Date() >= holdPlayingUntil { basePosition = pos; baseDate = readAt }
         let show = nowPlaying || Date().timeIntervalSince(lastPlayingAt) < 5
         if showInCollapsed != show { showInCollapsed = show }
     }
@@ -147,8 +148,8 @@ final class NowPlayingService: ObservableObject {
     }
     /// Jumps to a point in the song (both Spotify and Music accept a position in whole seconds).
     func seek(to seconds: TimeInterval) {
-        let t = min(max(0, seconds), track?.duration ?? seconds)
-        basePosition = t; baseDate = Date()
+        let t = min(max(0, seconds), track?.duration ?? seconds).rounded(.down)
+        basePosition = t; baseDate = Date() // the player only takes whole seconds; match it so lyrics don't jump after a seek
         holdSeekUntil = Date().addingTimeInterval(1.2)
         command("set player position to \(Int(t))", seekTo: Int(t))
     }
@@ -213,8 +214,9 @@ final class NowPlayingService: ObservableObject {
         return script.executeAppleEvent(event, error: &err)
     }
 
-    private nonisolated static func query() -> (NowTrack, Bool, TimeInterval)? {
-        var paused: (NowTrack, Bool, TimeInterval)?
+    /// The track, whether it plays, its position in seconds, and when that position was read.
+    private nonisolated static func query() -> (NowTrack, Bool, TimeInterval, Date)? {
+        var paused: (NowTrack, Bool, TimeInterval, Date)?
         for source in [MusicSource.spotify, .music] {
             guard !NSRunningApplication.runningApplications(withBundleIdentifier: source.bundleID).isEmpty else { continue }
             let idExpr = source == .spotify ? "id of t" : "(database ID of t as text)"
@@ -223,15 +225,18 @@ final class NowPlayingService: ObservableObject {
             tell application "\(source.rawValue)"
                 if player state is stopped then return ""
                 set t to current track
-                return (player state as text) & tab & (name of t) & tab & (artist of t) & tab & (album of t) & tab & (\(durExpr) as integer) & tab & (player position as integer) & tab & \(idExpr)
+                return (player state as text) & tab & (name of t) & tab & (artist of t) & tab & (album of t) & tab & (\(durExpr) as integer) & tab & ((player position * 1000) as integer) & tab & \(idExpr)
             end tell
             """
+            let sent = Date()
             guard let s = run(script)?.stringValue else { continue }
+            // The position was read somewhere inside the round trip: its midpoint is the best estimate.
+            let readAt = sent.addingTimeInterval(Date().timeIntervalSince(sent) / 2)
             let f = s.components(separatedBy: "\t")
-            guard f.count >= 7, let dur = Double(f[4]), let pos = Double(f[5]) else { continue }
+            guard f.count >= 7, let dur = Double(f[4]), let ms = Double(f[5]) else { continue }
             let t = NowTrack(source: source, id: f[6], title: f[1], artist: f[2], album: f[3], duration: dur)
-            if f[0] == "playing" { return (t, true, pos) }
-            if paused == nil { paused = (t, false, pos) }
+            if f[0] == "playing" { return (t, true, ms / 1000, readAt) } // milliseconds: whole seconds were up to 0.5 s off
+            if paused == nil { paused = (t, false, ms / 1000, readAt) }
         }
         return paused
     }

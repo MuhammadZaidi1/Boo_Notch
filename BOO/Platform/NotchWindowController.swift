@@ -14,6 +14,8 @@ final class NotchState: ObservableObject {
     /// Width of the capsule to the right of the notch pill (notch Macs). The pill itself takes whatever the window gives it,
     /// so the layout always matches the window frame mid-animation instead of jumping to the final size.
     @Published var capsuleWidth: CGFloat = 0
+    /// Notch Mac with the side pill turned off: the closed notch shows nothing but itself (music still appears).
+    @Published var notchOnly = false
 }
 
 /// What the closed notch currently shows; supplied by the container, which owns the timer, meeting and music state.
@@ -69,6 +71,8 @@ final class NotchWindowController: NSObject {
         var frame = screenGeometry.collapsedFrame(followActive: preferences.followActiveDisplay, contentWidth: pill)
         let capsule = max(0, spec.capsuleWidth)
         if state.capsuleWidth != capsule { state.capsuleWidth = capsule }
+        let notchOnly = geo.hasNotch && !preferences.showNotchCapsule
+        if state.notchOnly != notchOnly { state.notchOnly = notchOnly }
         if spec.capsuleWidth > 0 { frame.size.width += capsuleGap + spec.capsuleWidth }
         collapsedFrameCache = frame
         return frame

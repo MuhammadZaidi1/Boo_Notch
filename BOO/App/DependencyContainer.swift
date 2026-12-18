@@ -104,7 +104,7 @@ final class DependencyContainer: ObservableObject {
         notchWindowController.collapsedSpec = { [weak self] in
             guard let self else { return CollapsedSpec() }
             let notch = self.screenGeometry.primaryGeometry(followActive: self.preferences.followActiveDisplay).hasNotch
-            let capsule = notch ? CollapsedContent.capsuleWidth(timer: self.focusTimerEngine, meeting: self.meetingStateCoordinator, preferences: self.preferences) : 0
+            let capsule = notch && self.preferences.showNotchCapsule ? CollapsedContent.capsuleWidth(timer: self.focusTimerEngine, meeting: self.meetingStateCoordinator, preferences: self.preferences) : 0
             return CollapsedSpec(music: self.preferences.musicEnabled && self.nowPlaying.showInCollapsed, capsuleWidth: capsule)
         }
         notchWindowController.attach(rootView: makeNotchRoot())

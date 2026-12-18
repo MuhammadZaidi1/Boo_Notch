@@ -61,7 +61,7 @@ struct CollapsedNotchView: View {
         } else if musicOn {
             CollapsedMusicView()
         } else {
-            pillContent
+            Group { if !layout.notchOnly { pillContent } }
                 // Fixed-width pill: content is centred and only grows as the task text needs room; it truncates at the edge.
                 .padding(.horizontal, 14)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)

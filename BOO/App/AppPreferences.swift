@@ -123,6 +123,10 @@ final class AppPreferences: ObservableObject {
     @Published var showCompanionCollapsed: Bool {
         didSet { defaults.set(showCompanionCollapsed, forKey: Keys.showCompanionCollapsed) }
     }
+    /// Notch Macs: the pill to the right of the hardware notch (buddy, timer, meeting). Off leaves only the notch.
+    @Published var showNotchCapsule: Bool {
+        didSet { defaults.set(showNotchCapsule, forKey: Keys.showNotchCapsule) }
+    }
     /// Now-playing player in the notch (expanded view, and waves in the collapsed one). On by default.
     @Published var musicEnabled: Bool {
         didSet { defaults.set(musicEnabled, forKey: Keys.musicEnabled) }
@@ -192,6 +196,7 @@ final class AppPreferences: ObservableObject {
         static let showClaudeMeter = "boo.showClaudeMeter"
         static let showCursorMeter = "boo.showCursorMeter"
         static let showCompanionCollapsed = "boo.showCompanionCollapsed"
+        static let showNotchCapsule = "boo.showNotchCapsule"
         static let showMenuBarIcon = "boo.showMenuBarIcon"
         static let musicEnabled = "boo.musicEnabled"
         static let remindersTodayOnly = "boo.remindersTodayOnly"
@@ -240,6 +245,7 @@ final class AppPreferences: ObservableObject {
         showClaudeMeter = d.object(forKey: Keys.showClaudeMeter) as? Bool ?? false
         showCursorMeter = d.object(forKey: Keys.showCursorMeter) as? Bool ?? false
         showCompanionCollapsed = d.object(forKey: Keys.showCompanionCollapsed) as? Bool ?? true
+        showNotchCapsule = d.object(forKey: Keys.showNotchCapsule) as? Bool ?? true
         musicEnabled = d.object(forKey: Keys.musicEnabled) as? Bool ?? true
         showMenuBarIcon = d.object(forKey: Keys.showMenuBarIcon) as? Bool ?? true
         remindersTodayOnly = d.object(forKey: Keys.remindersTodayOnly) as? Bool ?? false

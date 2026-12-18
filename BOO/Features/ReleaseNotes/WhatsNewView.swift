@@ -15,6 +15,7 @@ struct WhatsNewView: View {
             change("better", "Smoother notch open and close, up to 120 Hz on ProMotion")
             change("better", "Instant play, pause and seek; calendar links refresh every minute")
             change("better", "Smaller text in the Reminders card, so more reminders fit")
+            change("better", "Lyrics stay in time with the song and open on the current line")
             change("fixed", "The Claude meter no longer shows Unavailable while connected")
             change("fixed", "The global shortcut works when another app is in front")
         }

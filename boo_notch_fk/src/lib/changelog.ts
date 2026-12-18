@@ -17,6 +17,7 @@ export const RELEASES: Release[] = [
       ["Better", "Much lighter on your battery. With music playing and the notch closed, Boo went from about 11% CPU to about 0.5%: the music waves run on Core Animation, the Pomodoro timer only ticks while it runs, the closed-notch companion stays still, and players and calendars push changes instead of being polled."],
       ["Better", "Smoother open and close: the shape grows first and the content fades in, at up to 120 Hz on ProMotion displays, and closing runs as one motion."],
       ["Better", "Play, pause and seek respond instantly, and the bar no longer jumps back."],
+      ["Better", "Lyrics stay in time with the song: each line lights up as it is sung, the music tab opens on the current line, and covers and re-releases find timed lyrics when a matching recording has them. Lyrics that exist only as plain text say so."],
       ["Better", "Subscribed calendar links refresh every minute; Apple Calendar changes still appear at once."],
       ["Better", "A shorter open notch, with usage meters aligned at the top."],
       ["Better", "A completed task stays listed, struck through, for 3 seconds before it hides."],

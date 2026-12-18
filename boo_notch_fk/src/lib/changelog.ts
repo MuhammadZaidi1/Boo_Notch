@@ -20,6 +20,7 @@ export const RELEASES: Release[] = [
       ["Better", "Subscribed calendar links refresh every minute; Apple Calendar changes still appear at once."],
       ["Better", "A shorter open notch, with usage meters aligned at the top."],
       ["Better", "A completed task stays listed, struck through, for 3 seconds before it hides."],
+      ["Better", "Smaller text in the Reminders card, so more reminders fit."],
       ["Fixed", "The Claude meter showed Unavailable while connected after Claude Code sat unused for a few hours. Boo now has Claude Code renew its sign-in (no usage spent)."],
       ["Fixed", "The global shortcut did nothing when another app was in front."],
       ["Fixed", "Insights and Keep Awake tabs fit inside the shorter notch."],

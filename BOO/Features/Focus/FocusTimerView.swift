@@ -189,7 +189,7 @@ struct RemindersCardView: View {
     private var composer: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
-                FocusableTextField(text: $draft, placeholder: "New Reminder", fontSize: 12, onSubmit: add)
+                FocusableTextField(text: $draft, placeholder: "New Reminder", fontSize: 8, onSubmit: add)
                     .frame(height: 22)
                 // The three options sit together at the trailing edge.
                 HStack(spacing: 0) {
@@ -271,7 +271,7 @@ struct RemindersCardView: View {
 
     private func row(_ item: ReminderRow) -> some View {
         HStack(alignment: .top, spacing: 4) {
-            TaskCheckbox(isChecked: item.isCompleted, diameter: 15, hit: 24) {
+            TaskCheckbox(isChecked: item.isCompleted, diameter: 11, hit: 18) {
                 let done = !item.isCompleted
                 if done { lingering.insert(item.id) } else { lingering.remove(item.id) }
                 Task {
@@ -283,7 +283,7 @@ struct RemindersCardView: View {
                 }
             }
             Text((item.isUrgent && !item.isCompleted ? "! " : "") + item.title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.system(size: 8, weight: .medium))
                 .strikethrough(item.isCompleted)
                 .foregroundStyle(item.isCompleted ? BOOTheme.inkTertiary : BOOTheme.ink)
                 .fixedSize(horizontal: false, vertical: true)

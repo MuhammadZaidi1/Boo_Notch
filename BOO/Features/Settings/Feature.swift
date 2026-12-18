@@ -36,7 +36,7 @@ enum Feature: String, CaseIterable, Identifiable {
         case .usageMeters: return "Claude / Codex / Cursor meters. Stops usage refreshes."
         case .keepAwake: return "Keep Awake tab."
         case .files: return "Drop shelf and AirDrop tab; dragging a file to the notch opens it."
-        case .hotkey: return "Control + Option + B toggles the notch."
+        case .hotkey: return "A keyboard shortcut (⌃⌥B unless you set another in General) toggles the notch from any app."
         }
     }
 

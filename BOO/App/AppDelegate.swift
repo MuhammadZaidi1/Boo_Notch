@@ -10,7 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(container.preferences.showDockIcon ? .regular : .accessory)
         container.bootstrap()
         container.notchWindowController.showCollapsed(animated: false)
-        container.hotkeyManager.registerDefault()
+        container.hotkeyManager.register()
         container.focusTimerEngine.restoreIfNeeded()
         container.focusSystemSync.recoverIfNeeded()
         container.systemActivityMonitor.start()

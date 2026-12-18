@@ -72,12 +72,67 @@ struct GeneralSettingsView: View {
                         container.notchWindowController.applySharingPolicy()
                     }
                 ))
-                Text("Global shortcut: ⌃⌥B (Control + Option + B). Ignored while typing in a text field.")
-                    .foregroundStyle(.secondary)
+                if preferences.isOn(.hotkey) { HotkeyRecorderRow() }
             }
             .formStyle(.grouped)
             .scrollDisabled(true)
         }
+    }
+}
+
+/// Click, then press the new shortcut. Esc cancels; a shortcut needs ⌘, ⌃ or ⌥ so plain typing never triggers it.
+private struct HotkeyRecorderRow: View {
+    @EnvironmentObject var preferences: AppPreferences
+    @EnvironmentObject var container: DependencyContainer
+    @AppStorage("boo.globalHotkeyLabel") private var label = "⌃⌥B"
+    @State private var recording = false
+    @State private var monitor: Any?
+    @State private var error: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            LabeledContent("Global shortcut") {
+                HStack {
+                    Button(recording ? "Press a shortcut… (Esc cancels)" : label) { recording ? stop() : start() }
+                    if label != "⌃⌥B", !recording {
+                        Button("Reset") { save(keyCode: 11, modifiers: [.control, .option], label: "⌃⌥B") }.buttonStyle(.borderless)
+                    }
+                }
+            }
+            Text(error ?? "Opens and closes the notch from any app.")
+                .font(.caption).foregroundStyle(error == nil ? Color.secondary : Color.red)
+        }
+        .onDisappear { if recording { stop() } }
+    }
+
+    private func start() {
+        error = nil
+        recording = true
+        container.hotkeyManager.unregister() // pressing the current shortcut must record it, not toggle the notch
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            if event.keyCode == 53 { stop(); return nil } // Esc
+            let mods = event.modifierFlags.intersection([.command, .control, .option, .shift])
+            guard !mods.isDisjoint(with: [.command, .control, .option]) else {
+                error = "Hold ⌘, ⌃ or ⌥ with the key."
+                return nil
+            }
+            save(keyCode: event.keyCode, modifiers: mods, label: HotkeyManager.label(for: event))
+            return nil
+        }
+    }
+
+    private func save(keyCode: UInt16, modifiers: NSEvent.ModifierFlags, label: String) {
+        preferences.globalHotkeyKeyCode = keyCode
+        preferences.globalHotkeyModifiers = modifiers.rawValue
+        self.label = label
+        stop()
+    }
+
+    private func stop() {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+        recording = false
+        error = container.hotkeyManager.register() ? nil : "Another app already uses \(label). Pick a different shortcut."
     }
 }
 

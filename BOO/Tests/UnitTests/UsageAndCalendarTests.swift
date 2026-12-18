@@ -1,5 +1,6 @@
 import XCTest
 import SwiftUI
+import Carbon
 @testable import BOO
 
 @MainActor
@@ -163,5 +164,13 @@ final class UsageAndCalendarTests: XCTestCase {
         prefs.applyPreset(Feature.minimal)
         XCTAssertTrue(Feature.allCases.allSatisfy { !prefs.isOn($0) })
         XCTAssertEqual(AppPreferences().disabledFeatures.count, Feature.allCases.count) // persisted
+    }
+}
+
+final class HotkeyModifierTests: XCTestCase {
+    func testCarbonModifiers() {
+        XCTAssertEqual(HotkeyManager.carbonModifiers(NSEvent.ModifierFlags([.command, .shift]).rawValue), UInt32(cmdKey | shiftKey))
+        XCTAssertEqual(HotkeyManager.carbonModifiers(NSEvent.ModifierFlags([.control, .option]).rawValue), UInt32(controlKey | optionKey))
+        XCTAssertEqual(HotkeyManager.carbonModifiers(0), UInt32(controlKey | optionKey)) // nothing stored → default ⌃⌥
     }
 }

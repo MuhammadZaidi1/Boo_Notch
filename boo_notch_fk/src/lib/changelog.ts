@@ -4,6 +4,28 @@ export type Release = { version: string; date: string; summary: string; changes:
 // Newest first. Add a release here and the changelog page, and nothing else, picks it up.
 export const RELEASES: Release[] = [
   {
+    version: "1.0.2",
+    date: "December 2026",
+    summary: "A smoother notch that barely touches your battery, a shortcut you can set, a Files tab, and a Claude meter that stays connected.",
+    changes: [
+      ["New", "Set your own global shortcut in Settings → General: click, press the keys, done. It now works from any app without extra permissions (the old ⌃⌥B only worked while Boo was in front)."],
+      ["New", "Files tab: drop files on the shelf to keep them at hand, drag them back out, or send them with AirDrop. Dragging a file to the closed notch opens it."],
+      ["New", "Features page in Settings: switch any part of Boo on or off, or start from the Minimal, Balanced or Everything preset."],
+      ["New", "Pill colors: pick Midnight, Graphite, Lavender, Ocean, Forest, Rose or Amber for the pill beside the notch."],
+      ["New", "Width settings for the closed notch and the music pill, with reset buttons."],
+      ["New", "Turn off the pill beside the notch on notch MacBooks and keep just the notch; everything is still in the open notch."],
+      ["Better", "Much lighter on your battery. With music playing and the notch closed, Boo went from about 11% CPU to about 0.5%: the music waves run on Core Animation, the Pomodoro timer only ticks while it runs, the closed-notch companion stays still, and players and calendars push changes instead of being polled."],
+      ["Better", "Smoother open and close: the shape grows first and the content fades in, at up to 120 Hz on ProMotion displays, and closing runs as one motion."],
+      ["Better", "Play, pause and seek respond instantly, and the bar no longer jumps back."],
+      ["Better", "Subscribed calendar links refresh every minute; Apple Calendar changes still appear at once."],
+      ["Better", "A shorter open notch, with usage meters aligned at the top."],
+      ["Better", "A completed task stays listed, struck through, for 3 seconds before it hides."],
+      ["Fixed", "The Claude meter showed Unavailable while connected after Claude Code sat unused for a few hours. Boo now has Claude Code renew its sign-in (no usage spent)."],
+      ["Fixed", "The global shortcut did nothing when another app was in front."],
+      ["Fixed", "Insights and Keep Awake tabs fit inside the shorter notch."],
+    ],
+  },
+  {
     version: "1.0.1",
     date: "December 2026",
     summary: "Music in the notch, a timer capsule for notch MacBooks, Focus across your devices, and provider accounts that connect properly.",

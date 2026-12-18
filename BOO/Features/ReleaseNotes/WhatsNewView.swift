@@ -4,15 +4,18 @@ struct WhatsNewView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("What's New").font(.largeTitle.bold())
-            Text("BOO 1.0.1").font(.title2.bold())
+            Text("BOO 1.0.2").font(.title2.bold())
             Text("December 2026").foregroundStyle(.secondary)
 
-            change("new", "Music player in the notch for Spotify and Apple Music, with lyrics and a seekable progress bar")
-            change("new", "On notch MacBooks, a timer capsule sits beside the notch")
-            change("new", "Focus turns on Do Not Disturb on your Mac and iPhone")
-            change("better", "Provider accounts rebuilt: press Connect once and Boo does the rest")
-            change("better", "The notch remembers the tab you left open")
-            change("fixed", "The closed notch sits flush with the housing on notch MacBooks")
+            change("new", "Set your own global shortcut in General; it now works from any app")
+            change("new", "Files tab with a drop shelf and AirDrop")
+            change("new", "Features page: switch any part of Boo on or off")
+            change("new", "Pill colors, width settings, and an option to hide the pill beside the notch")
+            change("better", "Far lighter on battery: about 11% → 0.5% CPU with music playing")
+            change("better", "Smoother notch open and close, up to 120 Hz on ProMotion")
+            change("better", "Instant play, pause and seek; calendar links refresh every minute")
+            change("fixed", "The Claude meter no longer shows Unavailable while connected")
+            change("fixed", "The global shortcut works when another app is in front")
         }
     }
 
